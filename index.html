@@ -4,74 +4,144 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>抖音日更</title>
-<link rel="icon" href="data:,">
+<title>日更审片</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="审片">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f6f5f2">
 <style>
-:root{--bg:#f6f5f2;--card:#fff;--ink:#16161a;--sub:#6b6b75;--line:#e4e2dc;--accent:#fe2c55;--ok:#14a05a;--warn:#d97706;--hl:#ffd400}
+:root{--bg:#f6f5f2;--card:#fff;--ink:#16161a;--sub:#6b6b75;--line:#e4e2dc;--accent:#fe2c55;--ok:#14a05a;--okbg:#dcf5e7;--warn:#b45309;--warnbg:#fff1d6;--blue:#2459c6;--bluebg:#e5efff;--red:#c22;--redbg:#ffe5e5;--hl:#ffd400}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}
-.wrap{max-width:1080px;margin:0 auto;padding:16px 16px 120px}
-header{display:flex;align-items:center;gap:12px;margin:4px 0 14px}
-header h1{font-size:22px;margin:0;letter-spacing:.5px}
-header .gear{margin-left:auto;border:0;background:none;color:var(--sub);font-size:14px;cursor:pointer;padding:8px}
-.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.wrap{max-width:1120px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 14px 120px}
+header{display:flex;align-items:center;gap:6px;margin:4px 0 12px}
+header h1{font-size:21px;margin:0 auto 0 0;letter-spacing:.5px}
+.hbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;font:inherit;font-size:13px;padding:6px 11px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.hbtn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.hbtn.plain{border:0;background:none;color:var(--sub)}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;margin:0 -14px;padding-inline:14px}
 .days::-webkit-scrollbar{display:none}
-.day{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;cursor:pointer;text-align:left;font:inherit;color:inherit;min-width:120px}
-.day b{display:block;font-size:14px}.day span{font-size:12px;color:var(--sub)}
+.day{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:7px 11px;cursor:pointer;text-align:left;font:inherit;color:inherit;max-width:190px}
+.day b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .day[aria-current=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.dots{display:flex;gap:4px;margin-top:4px}
+.dots i{width:9px;height:9px;border-radius:50%;background:#d6d3cc;display:block}
+i.ok,.dot.ok{background:var(--ok)}i.w,.dot.w{background:var(--blue)}i.e,.dot.e{background:var(--red)}i.p,.dot.p{background:#d6d3cc}
 .pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:#eee;color:var(--sub);white-space:nowrap}
-.pill.ai{background:#fff1d6;color:#9a5b00}.pill.working{background:#e5efff;color:#2459c6}.pill.missing{background:#ffe5e5;color:#c22}.pill.mine{background:#dcf5e7;color:#0d7a43}.pill.error{background:#ffe5e5;color:#c22}
-.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;margin-top:14px}
+.pill.ok{background:var(--okbg);color:#0d7a43}.pill.w{background:var(--bluebg);color:var(--blue)}.pill.e{background:var(--redbg);color:var(--red)}.pill.p{background:var(--warnbg);color:var(--warn)}
+.langs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 0;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
+.lang{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:7px 4px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px}
+.lang small{font-size:11px;font-weight:500;color:var(--sub);display:flex;align-items:center;gap:4px;white-space:nowrap}
+.lang .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.lang[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}.lang[aria-pressed=true] small{color:#ccc}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:8px;align-items:start}
+.col{display:grid;gap:14px;min-width:0}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
-.card h2{font-size:18px;margin:0 0 4px}.card h3{font-size:15px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.card h2{font-size:18px;margin:0}.card h3{font-size:16px;margin:0 0 6px}
 .muted{color:var(--sub);font-size:14px}
-.player{position:relative;aspect-ratio:4/3;background:#111;border-radius:12px;overflow:hidden;display:grid;place-items:center;color:#aaa;font-size:14px}
+.small{font-size:13px}
+.player{position:relative;aspect-ratio:9/16;width:min(100%,calc(66vh * 9 / 16));margin:10px auto 0;background:#111;border-radius:12px;overflow:hidden;display:grid;place-items:center;color:#aaa;font-size:14px}
+.player.wide{aspect-ratio:4/3;width:100%}
 .player video{width:100%;height:100%;display:block;background:#000}
-.player.tall{aspect-ratio:9/16;width:min(100%,calc(78vh * 9 / 16));margin-inline:auto}
-.tabs{display:flex;gap:6px;margin:10px 0 0}
+.prog{height:4px;background:#888;position:absolute;left:0;bottom:0}
+.tabs{display:flex;gap:6px;margin:10px 0 0;justify-content:center}
 .tab{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--sub)}
 .tab[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.row.c{justify-content:center}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 14px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
 .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.go{background:var(--ok);color:#fff;border-color:var(--ok)}
 .btn.rec{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.big{flex:1;font-size:17px;min-height:52px}
+.btn.sm{font-size:13px;padding:5px 10px;min-height:34px;border-radius:8px}
 .btn:disabled{opacity:.45;cursor:default}
-.field{margin-top:12px}.field label{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
-.field .box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfaf8;font-size:15px;white-space:pre-wrap;word-break:break-word}
+.check{font-size:13px;color:var(--sub);text-align:center;margin-top:6px}
+.check.bad{color:var(--warn);font-weight:600}
+textarea,input[type=text],input[type=url],.setup input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;background:#fbfaf8;color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+label.cb{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:8px;color:var(--sub)}
+.state{border-radius:12px;padding:12px;margin-top:4px;font-size:15px}
+.state.ok{background:var(--okbg);color:#0d6a3a}.state.w{background:var(--bluebg);color:#1d4aa6}.state.e{background:var(--redbg);color:#a11}
+.state q{display:block;margin-top:6px;color:var(--ink);quotes:"「" "」";font-size:14px;white-space:pre-wrap}
+.hist{margin:10px 0 0;padding:0;list-style:none;font-size:13px;color:var(--sub)}
+.hist li{padding:4px 0;border-top:1px dashed var(--line);white-space:pre-wrap;word-break:break-word}
+.hist b{color:var(--ink);font-weight:600}
+.plat{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.plat.done{background:#f3fbf6;border-color:#bfe6cf}
+.ph{display:flex;align-items:center;gap:8px}.ph b{font-size:16px;margin-right:auto}
+.field{margin-top:10px}.field .lbl{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--sub);margin-bottom:4px}
+.field .box{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fbfaf8;font-size:14.5px;white-space:pre-wrap;word-break:break-word;max-height:9.5em;overflow:auto}
+.tip{font-size:13px;color:var(--warn);background:#fffaf0;border-radius:8px;padding:7px 10px;margin-top:10px}
 .note{background:#fbfaf8;border-left:3px solid var(--hl);padding:8px 12px;border-radius:6px;font-size:14px;margin-top:10px;white-space:pre-wrap}
+.banner{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:8px 12px;font-size:14px;margin-top:8px}
+details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-marker{display:none}
+.sumh{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.sumh::after{content:"展开";font-size:13px;color:var(--sub);font-weight:500}details[open] .sumh::after{content:"收起"}
 .script{margin:12px 0 0;padding:0;list-style:none;counter-reset:n}
-.script li{counter-increment:n;padding:8px 10px 8px 40px;position:relative;font-size:20px;line-height:1.5;border-radius:10px;cursor:pointer}
+.script li{counter-increment:n;padding:8px 10px 8px 40px;position:relative;font-size:19px;line-height:1.5;border-radius:10px;cursor:pointer}
 .script li::before{content:counter(n);position:absolute;left:10px;top:11px;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
-.script li.now{background:#fff6c7}
-.script li.dim{opacity:.35}
+.script li.now{background:#fff6c7}.script li.dim{opacity:.35}
 .script em{font-style:normal;color:var(--accent);font-weight:700}
-.recbar{position:sticky;bottom:0;margin:14px -16px -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);border-radius:0 0 16px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.recbar{position:sticky;bottom:0;margin:14px -14px -14px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);border-radius:0 0 16px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .recbar .t{font-variant-numeric:tabular-nums;font-weight:700;min-width:52px}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--accent);animation:p 1s infinite}
+.blink{width:10px;height:10px;border-radius:50%;background:var(--accent);animation:p 1s infinite}
 @keyframes p{50%{opacity:.25}}
-.msg{font-size:14px;color:var(--sub);flex-basis:100%}
-.msg.err{color:#c22}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+.msg{font-size:14px;color:var(--sub);flex-basis:100%}.msg.err{color:var(--red)}
 audio{width:100%;margin-top:8px}
-.setup{max-width:620px;margin:30px auto}
+.setup{max-width:620px;margin:24px auto}
 .setup ol{padding-left:22px}.setup li{margin:6px 0}
-.setup input{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;margin-top:8px}
 code{background:#f0eee9;padding:1px 6px;border-radius:5px;font-size:.92em}
-.prog{height:4px;background:#333;position:absolute;left:0;bottom:0}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:92vw;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet .card{width:min(560px,100%);border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--sub);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:10px}
+.kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.kpi span{font-size:12px;color:var(--sub)}
+.oneline{font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.oneline.bad{border-color:#f3c98b;background:#fffaf0}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
+<div id="toast"></div>
 <script>
 const OWNER = "TimHuang1025", REPO = "douyin-daily-data";
 const API = `https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
-const STAGE = {ai: ["AI 版，等你录音", "ai"], working: ["正在换你的声音…", "working"], missing: ["有几句没听到", "missing"],
-               mine: ["换好了，可以发", "mine"], error: ["出错了", "error"]};
+const VAPID = "BAceDavOo65BY3Qrir5ZMZgWJ6ezVpMIfdYGPYZ1pbmboIHUt7JguYDh9kaMTCYCce1HqcFdbta16RhZvkUJ9UA";
+const LANGS = [["zh", "简体", "抖音 B站 快手"], ["tw", "繁體", "YT TikTok IG"], ["en", "English", "YT TikTok IG"], ["es", "Español", "YT TikTok IG"]];
+const LNAME = Object.fromEntries(LANGS.map(([k, n]) => [k, n]));
+const PLAT = {douyin: "抖音", bilibili: "B站", kuaishou: "快手", youtube: "YouTube Shorts", tiktok: "TikTok", instagram: "Instagram Reels"};
+const PLATS = {zh: ["douyin", "bilibili", "kuaishou"], tw: ["youtube", "tiktok", "instagram"], en: ["youtube", "tiktok", "instagram"], es: ["youtube", "tiktok", "instagram"]};
+const RS = {pending: ["待审", "p"], approved: ["已通过", "ok"], revising: ["改片中", "w"], error: ["没改成", "e"]};
+const STAGE = {ai: "AI 配音", working: "正在换你的声音…", missing: "有几句没听到", mine: "你的配音", error: "换声音出错"};
+const TIPS0 = {douyin: "发布页「自主声明」勾「内容由AI生成」（换成你自己的配音就不用勾）。", bilibili: "类型选「自制」，分区「游戏 → 单机游戏」；「创作声明」选「含AI生成内容」。",
+  kuaishou: "发布页的「作者声明」选「内容由AI生成」。", youtube: "「AI 使用」选「否」。缩略图选第一帧，第一帧就是封面。",
+  tiktok: "打开「AI 生成内容」开关。封面选第一帧。", instagram: "打开「AI 标签 / AI info」。「Edit cover」上传封面图。"};
 const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const mark = s => esc(s).replace(/【(.+?)】/g, "<em>$1</em>").replace(/[《》]/g, "");
+const hm = t => (t || "").slice(5, 16).replace("T", " ").replace("-", "/");
+const localISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 19);
 let token = localStorage.getItem("dd-token") || "";
-let days = [], cur = null, meta = null, status = null, blobs = {}, raws = {}, pollT = null;
+let days = [], cur = null, lang = "zh", meta = null, status = null, review = null, which = null;
+let blobs = {}, raws = {}, pollT = null, revT = null;
+
+function closeSheets() { for (const s of $$(".sheet")) s.parentNode.removeChild(s); }
+function toast(t, ms = 2600) { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), ms); }
 
 async function gh(path, {raw = true, method = "GET", body = null, progress = null} = {}) {
   const r = await fetch(API + path, {method, cache: "no-store", body: body && JSON.stringify(body),
@@ -84,11 +154,17 @@ async function gh(path, {raw = true, method = "GET", body = null, progress = nul
   return new Blob(parts);
 }
 const getJSON = async p => (await gh(p + "?ref=main")).json();
+const tryJSON = async (p, dflt) => { try { return await getJSON(p); } catch (e) { if (e.message === "token") throw e; return dflt; } };
+const b64 = s => { let x = ""; for (const c of new TextEncoder().encode(s)) x += String.fromCharCode(c); return btoa(x); };
+async function putInbox(path, obj) {   // the Mac picks these up within a minute (voice_watch.py → review.py / notify.py)
+  await gh(path, {raw: false, method: "PUT", body: {message: path, content: b64(JSON.stringify(obj)), branch: "inbox"}});
+}
 
 function setup(err) {
+  const home = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
   $("#app").innerHTML = `<div class="setup card">
     <h2>第一次用：连上你的 GitHub</h2>
-    <p class="muted">片子和录音放在你的私有仓库 <code>${REPO}</code> 里。这个网页需要一把只能动这个仓库的钥匙（token），每台设备填一次。</p>
+    <p class="muted">片子和录音放在你的私有仓库 <code>${REPO}</code> 里。这个网页需要一把只能动这个仓库的钥匙（token），每台设备填一次。${home ? "<br><b>从主屏幕图标打开的要再填一次</b>（iPhone 把主屏幕 App 和 Safari 分开存）。" : ""}</p>
     <ol>
       <li>打开 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → 新建 token</a></li>
       <li><b>Token name</b> 随便填，比如「抖音日更」；<b>Expiration</b> 选最长</li>
@@ -98,119 +174,280 @@ function setup(err) {
     </ol>
     <input id="tok" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
     <div class="row"><button class="btn primary" id="save">保存</button></div>
-    <p class="msg ${err ? "err" : ""}" id="smsg">${err ? esc(err) : "钥匙只存在这台设备的浏览器里。"}</p></div>`;
+    <p class="msg ${err ? "err" : ""}">${err ? esc(err) : "钥匙只存在这台设备的浏览器里。"}</p></div>`;
   $("#save").onclick = () => { token = $("#tok").value.trim(); localStorage.setItem("dd-token", token); boot(); };
 }
 
+// ---------- notifications (Web Push) ----------
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = () => navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+async function pushState() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return isIOS() && !standalone() ? "ios-home" : "no";
+  if (Notification.permission === "denied") return "denied";
+  const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription();
+  return sub && localStorage.getItem("dd-push") === sub.endpoint ? "on" : "off";
+}
+function u8(b) { const p = "=".repeat((4 - b.length % 4) % 4), s = atob((b + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(s, c => c.charCodeAt(0)); }
+function device() { const u = navigator.userAgent; return /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) || isIOS() ? "iPad" : /Android/.test(u) ? "Android" : /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows" : "其他"; }
+async function pushButton() {
+  const b = $("#bell"); if (!b) return;
+  const st = await pushState();
+  b.textContent = st === "on" ? "🔔 已开通知" : "🔕 开通知"; b.classList.toggle("on", st === "on");
+  b.onclick = () => st === "on" ? toast("这台设备已经开了通知。") : pushSheet(st);
+}
+function pushSheet(st) {
+  const body = st === "ios-home"
+    ? `<p>iPhone 要先把这个网页放到主屏幕，才能收通知：</p><ol><li>点 Safari 下面的「分享」按钮 <b>⬆︎</b></li><li>选「<b>添加到主屏幕</b>」</li><li>从主屏幕上的「审片」图标打开（要再填一次钥匙），再点「开通知」</li></ol><p class="muted">需要 iOS 16.4 以上。</p>`
+    : st === "denied" ? `<p>这台设备之前拒绝了通知。到系统设置里把这个网页（或「审片」App）的通知打开，再回来点一次。</p>`
+    : st === "no" ? `<p>这个浏览器收不了网页通知。iPhone 用 Safari 加到主屏幕；Android 用 Chrome。</p>`
+    : `<p>片子做好、改好、每天的数据都会推到这台设备上。</p><p class="muted">晚上 11 点到早上 8 点做好的，8 点再推，不会半夜吵你。</p><div class="row"><button class="btn primary big" id="pushgo">开通知</button></div>`;
+  const s = document.createElement("div"); s.className = "sheet";
+  s.innerHTML = `<div class="card"><h3>手机通知</h3>${body}<div class="row"><button class="btn big" id="pushx">关闭</button></div></div>`;
+  document.body.appendChild(s);
+  s.onclick = e => { if (e.target === s || e.target.id === "pushx") s.remove(); };
+  $("#pushgo") && ($("#pushgo").onclick = async () => {
+    try {
+      if (await Notification.requestPermission() !== "granted") { toast("没有允许通知。"); return s.remove(); }
+      const reg = await navigator.serviceWorker.getRegistration() || await navigator.serviceWorker.register("sw.js");
+      await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: u8(VAPID)});
+      await putInbox(`inbox/_push/${Date.now()}.json`, {sub: sub.toJSON(), device: device()});
+      localStorage.setItem("dd-push", sub.endpoint);
+      s.remove(); toast("开好了。一两分钟内会收到一条「通知开好了」。", 5000); pushButton();
+    } catch (e) { toast("没开成：" + e.message, 5000); }
+  });
+}
+
+// ---------- pages ----------
 async function boot() {
   if (!token) return setup();
   $("#app").innerHTML = `<p class="muted">读取中…</p>`;
   try { days = await getJSON("days.json"); }
   catch (e) { return setup(e.message === "token" ? "这把钥匙打不开仓库，检查第 3、4 步后重新生成一把。" : "连不上 GitHub（" + e.message + "），稍后刷新。"); }
-  if (!days.length) { $("#app").innerHTML = `<p class="muted">还没有片子。</p>`; return; }
+  route();
+}
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h === "data") return openData();
+  const [d, l] = h.split("/");
+  if (!days.length) { shell(); $("#main").innerHTML = `<p class="muted">还没有片子。</p>`; return; }
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-  const want = location.hash.slice(1);
-  const pick = days.find(d => d.date === want) || [...days].reverse().find(d => d.date >= today && d.stage !== "mine") || days[0];
-  open(pick.date);
+  const pick = days.find(x => x.date === d) || [...days].reverse().find(x => x.date >= today) || days[0];
+  openDay(pick.date, LNAME[l] ? l : null);
 }
+window.addEventListener("hashchange", () => { closeSheets(); const h = location.hash.slice(1); if (h !== `${cur}/${lang}` || !meta) route(); });
+navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.open) { location.href = e.data.open; } });
 
-function shell() {
+function shell(view = "day") {
   $("#app").innerHTML = `
-  <header><h1>抖音日更</h1><button class="gear" id="gear">换钥匙</button></header>
+  <header><h1>日更审片</h1><button class="hbtn" id="bell">🔕 开通知</button>
+    <a class="hbtn ${view === "data" ? "on" : ""}" href="#data">数据</a><button class="hbtn plain" id="gear">换钥匙</button></header>
   <nav class="days" id="days"></nav>
-  <div class="grid">
-    <section class="card" id="watch"></section>
-    <section class="card" id="record"></section>
-  </div>`;
+  <main id="main"></main>`;
   $("#gear").onclick = () => { localStorage.removeItem("dd-token"); token = ""; setup(); };
-  $("#days").innerHTML = days.map(d => `<button class="day" data-d="${d.date}" aria-current="${d.date === cur}">
-     <b>${d.date.slice(5).replace("-", "月")}日 · ${esc(d.game)}</b><span class="pill ${STAGE[d.stage]?.[1] || ""}">${STAGE[d.stage]?.[0] || ""}</span></button>`).join("");
-  document.querySelectorAll(".day").forEach(b => b.onclick = () => open(b.dataset.d));
+  $("#days").innerHTML = days.map(d => `<button class="day" data-d="${d.date}" aria-current="${view === "day" && d.date === cur}">
+     <b>${+d.date.slice(5, 7)}月${+d.date.slice(8)}日 · ${esc(d.game)}</b>
+     <span class="dots">${LANGS.map(([k]) => d.review?.[k] ? `<i class="${RS[d.review[k]]?.[1] || "p"}" title="${LNAME[k]}"></i>` : "").join("")}</span></button>`).join("");
+  $$(".day").forEach(b => b.onclick = () => { location.hash = b.dataset.d; });
+  pushButton();
 }
 
-async function open(date) {
-  cur = date; location.hash = date; clearInterval(pollT);
-  Object.values(blobs).forEach(u => URL.revokeObjectURL(u)); blobs = {}; raws = {};
+async function openDay(date, want) {
+  const same = date === cur && meta;
+  cur = date; clearInterval(pollT); clearInterval(revT);
+  if (!same) { Object.values(blobs).forEach(u => URL.revokeObjectURL(u)); blobs = {}; raws = {}; }
   shell();
-  $("#watch").innerHTML = `<p class="muted">读取中…</p>`;
-  try { [meta, status] = await Promise.all([getJSON(`days/${date}/meta.json`), getJSON(`days/${date}/status.json`)]); }
-  catch (e) { $("#watch").innerHTML = `<p class="msg err">读不到这一天的资料（${esc(e.message)}）。</p>`; return; }
-  drawWatch(); drawRecord();
+  $("#main").innerHTML = `<p class="muted">读取中…</p>`;
+  try { [meta, status, review] = await Promise.all([getJSON(`days/${date}/meta.json`), tryJSON(`days/${date}/status.json`, {stage: "ai"}), tryJSON(`days/${date}/review.json`, null)]); }
+  catch (e) { $("#main").innerHTML = `<p class="msg err">读不到这一天的资料（${esc(e.message)}）。</p>`; return; }
+  review = review || {langs: Object.fromEntries(made().map(k => [k, {state: "pending", version: 1, history: [], posted: {}}]))};
+  lang = want && made().includes(want) ? want : (made().includes(lang) && same ? lang : firstTodo());
+  drawDay();
   if (status.stage === "working") poll();
+  watchRevisions();
+}
+const made = () => LANGS.map(([k]) => k).filter(k => k === "zh" || meta.intl?.[k]);
+const RL = k => review.langs[k] || {state: "pending", version: 1, history: [], posted: {}};
+function firstTodo() { return made().find(k => RL(k).state !== "approved") || "zh"; }
+
+function drawDay() {
+  history.replaceState(null, "", `#${cur}/${lang}`);
+  const L = RL(lang);
+  $("#main").innerHTML = `
+    ${meta.note ? `<details class="note"><summary class="sumh">今天这条（Mac 写的说明）</summary>${esc(meta.note)}</details>` : ""}
+    <div class="langs">${made().map(k => { const r = RL(k), s = RS[r.state] || RS.pending, n = Object.keys(r.posted || {}).length;
+      return `<button class="lang" data-l="${k}" aria-pressed="${k === lang}">${LNAME[k]}<small><span class="dot ${s[1]}"></span>${n ? `发了 ${n}/3` : s[0]}</small></button>`; }).join("")}</div>
+    <div class="grid">
+      <div class="col"><section class="card" id="watch"></section></div>
+      <div class="col"><section class="card" id="review"></section><section class="card" id="publish"></section>
+        ${lang === "zh" ? `<details class="card" id="recwrap" ${["working", "missing"].includes(status.stage) ? "open" : ""}><summary class="sumh">录自己的配音（可选）</summary><div id="record"></div></details>` : ""}</div>
+    </div>`;
+  $$(".lang").forEach(b => b.onclick = () => { lang = b.dataset.l; which = null; drawDay(); window.scrollTo({top: 0}); });
+  drawWatch(); drawReview(); drawPublish();
+  if (lang === "zh") drawRecord();
 }
 
-const INTL = [["en", "English"], ["es", "Español"]];
+// ---------- watch ----------
+function vkey() { return lang === "zh" ? (which || (status.stage === "mine" ? "mine" : "video")) : lang; }
 function drawWatch() {
-  const st = STAGE[status.stage] || ["", ""], hasMine = status.stage === "mine";
+  const x = lang === "zh" ? null : meta.intl[lang], c = meta.checks?.[lang];
+  const game = x?.game || meta.game, L = RL(lang);
+  const chk = c ? `配音和稿子差 ${Math.round(c.cer * 100)}% · ${Math.round(c.dur)} 秒${c.captions ? ` · 字幕 ${c.captions} 字` : ""}${c.ok ? " ✓" : " ⚠️ 要看一下"}` : "";
   $("#watch").innerHTML = `
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2>《${esc(meta.game)}》</h2><span class="pill ${st[1]}">${st[0]}</span></div>
-    <p class="muted" style="margin:0 0 10px">${esc(meta.date)} 发</p>
-    <div class="player" id="player">点下面的按钮加载视频</div>
-    <div class="tabs">${hasMine ? `<button class="tab" data-v="mine" aria-pressed="true">你的配音版</button>` : ""}
-      <button class="tab" data-v="video" aria-pressed="${!hasMine}">AI 配音版</button>
-      ${INTL.filter(([k]) => meta.intl?.[k]).map(([k, n]) => `<button class="tab" data-v="${k}" aria-pressed="false">${n}</button>`).join("")}</div>
-    <div class="row"><button class="btn primary" id="share" hidden>存到相册 / 发出去</button><button class="btn" id="dl">下载视频</button><button class="btn" id="dlc">下载封面</button></div>
-    <div id="texts"></div>`;
-  let which = hasMine ? "mine" : "video";
-  const texts = v => {   // 中文：抖音的标题和文案；English / Español：YouTube 标题、说明，Instagram 文案
-    const x = meta.intl?.[v];
-    const f = (id, label, val) => `<div class="field"><label>${label}</label><div class="box" id="${id}">${esc(val)}</div>
-      <div class="row"><button class="btn" data-copy="${id}" data-l="复制${/^[A-Z]/.test(label) ? " " : ""}${label}">复制${/^[A-Z]/.test(label) ? " " : ""}${label}</button></div></div>`;
-    $("#texts").innerHTML = x
-      ? f("t", "YouTube 标题", x.title) + f("c", "YouTube 说明", x.caption) + f("g", "Instagram 文案", x.ig) +
-        `<p class="muted" style="margin-top:12px">发 YouTube Shorts 和 Instagram Reels。配音是 AI 的：YouTube 上传时「Altered or synthetic content」选 Yes，Instagram 打开「AI label」。封面：YouTube 在手机上传时选第一帧（就是封面）；Instagram 点「Edit cover」用下载的封面。</p>`
-      : f("t", "标题", meta.title) + f("c", "文案", meta.caption) + (meta.note ? `<div class="note">${esc(meta.note)}</div>` : "") +
-        `<p class="muted" style="margin-top:12px">${hasMine ? "用你自己声音的这版，发的时候不用勾「内容由AI生成」。" : "AI 配音版急着发也能发，记得勾「内容由AI生成」。"}</p>`;
-    document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
-      try { await navigator.clipboard.writeText($("#" + b.dataset.copy).textContent); b.textContent = "已复制"; } catch (e) { b.textContent = "长按上面的字复制"; }
-      setTimeout(() => b.textContent = b.dataset.l, 1500);
-    });
-  };
-  const load = async v => {
-    which = v;
-    document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-pressed", t.dataset.v === v));
-    texts(v);
-    const p = $("#player");
-    if (!blobs[v]) {
-      p.innerHTML = `加载视频… <div class="prog" style="width:0"></div>`;
-      try { const b = await gh(`days/${cur}/${v}.mp4?ref=main`, {progress: f => { const x = $(".prog", p); x && (x.style.width = (f * 100) + "%"); }});
-            raws[v] = new Blob([b], {type: "video/mp4"}); blobs[v] = URL.createObjectURL(raws[v]); }
-      catch (e) { p.textContent = "视频加载失败，刷新再试"; return; }
-    }
-    if (which === v) {
-      p.innerHTML = `<video src="${blobs[v]}" controls playsinline></video>`;
-      const vid = $("video", p);   // 竖屏的片子（12-08 以后）用竖的框，横屏的还是 4:3
-      vid.addEventListener("loadedmetadata", () => p.classList.toggle("tall", vid.videoHeight > vid.videoWidth));
-    }
-  };
-  document.querySelectorAll(".tab").forEach(t => t.onclick = () => load(t.dataset.v));
-  load(which);
-  $("#dl").onclick = async () => { if (!blobs[which]) await load(which); save(blobs[which], vname()); };
-  $("#dlc").onclick = async () => { const c = meta.intl?.[which] ? `cover_${which}` : "cover";
-    const b = await gh(`days/${cur}/${c}.jpg?ref=main`, {progress: () => {}}); save(URL.createObjectURL(b), `${cur}_${meta.game}_${c === "cover" ? "封面" : c}.jpg`); };
-  const vname = () => `${cur}_${meta.game}${which === "mine" ? "_我的配音" : which === "video" ? "_AI配音" : "_" + which}.mp4`;
+    <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><h2>${esc(game)}</h2><span class="muted small">${+cur.slice(5, 7)}月${+cur.slice(8)}日发 · ${LNAME[lang]}${L.version > 1 ? ` · 第 ${L.version} 版` : ""}</span></div>
+    <div class="player" id="player">加载视频…</div>
+    ${chk ? `<div class="check ${c.ok ? "" : "bad"}">${chk}</div>` : ""}
+    ${lang === "zh" && status.stage === "mine" ? `<div class="tabs"><button class="tab" data-v="mine">你的配音</button><button class="tab" data-v="video">AI 配音</button></div>` : ""}
+    <div class="row c"><button class="btn primary" id="share" hidden>存到相册 / 分享</button><button class="btn" id="dl">下载视频</button><button class="btn" id="dlc">下载封面</button></div>`;
+  $$(".tab").forEach(t => { t.setAttribute("aria-pressed", t.dataset.v === vkey()); t.onclick = () => { which = t.dataset.v; drawWatch(); }; });
+  loadVideo();
+  $("#dl").onclick = async () => { await loadVideo(); blobs[bkey()] && save(blobs[bkey()], vname()); };
+  $("#dlc").onclick = async () => { const c = lang === "zh" ? "cover" : `cover_${lang}`;
+    try { const b = await gh(`days/${cur}/${c}.jpg?ref=main`, {progress: () => {}}); save(URL.createObjectURL(b), `${cur}_${game}_${LNAME[lang]}_封面.jpg`); } catch (e) { toast("封面下载失败"); } };
   if (navigator.canShare && navigator.canShare({files: [new File([new Blob(["x"])], "t.mp4", {type: "video/mp4"})]})) {
     $("#share").hidden = false;
-    $("#share").onclick = async () => {   // phone share sheet: 存储视频 to Photos, or straight into the Douyin app
-      if (!raws[which]) { await load(which); return; }
-      try { await navigator.share({files: [new File([raws[which]], vname(), {type: "video/mp4"})]}); } catch (e) {}
+    $("#share").onclick = async () => {   // phone share sheet: 存储视频 to Photos, or straight into the app
+      if (!raws[bkey()]) { await loadVideo(); toast("视频好了，再点一次"); return; }
+      try { await navigator.share({files: [new File([raws[bkey()]], vname(), {type: "video/mp4"})]}); } catch (e) {}
     };
   }
 }
+const bkey = () => `${vkey()}@${RL(lang).version}`;
+const vname = () => `${cur}_${meta.game}_${LNAME[lang]}${vkey() === "mine" ? "_我的配音" : ""}.mp4`;
+async function loadVideo() {
+  const k = bkey(), v = vkey(), p = $("#player");
+  if (!blobs[k]) {
+    p.innerHTML = `加载视频… <div class="prog" style="width:0"></div>`;
+    try { const b = await gh(`days/${cur}/${v}.mp4?ref=main`, {progress: f => { const x = $(".prog", p); x && (x.style.width = (f * 100) + "%"); }});
+          raws[k] = new Blob([b], {type: "video/mp4"}); blobs[k] = URL.createObjectURL(raws[k]); }
+    catch (e) { p.textContent = "视频加载失败，刷新再试"; return; }
+  }
+  if (bkey() !== k || !$("#player")) return;
+  const q = $("#player");
+  q.innerHTML = `<video src="${blobs[k]}" controls playsinline preload="metadata"></video>`;
+  const vid = $("video", q);
+  vid.addEventListener("loadedmetadata", () => q.classList.toggle("wide", vid.videoWidth > vid.videoHeight));
+}
 function save(url, name) { const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
 
+// ---------- review: 通过 / 要改 ----------
+function drawReview() {
+  const L = RL(lang), s = L.state || "pending";
+  const last = [...(L.history || [])].reverse().find(h => h.action === "revise");
+  const lastMac = [...(L.history || [])].reverse().find(h => h.who === "mac");
+  let top = "";
+  if (s === "pending") top = `
+    <h3>${L.version > 1 ? `第 ${L.version} 版（按你的意见改过）可以发吗？` : "这一版可以发吗？"}</h3>
+    ${L.version > 1 && lastMac?.note ? `<p class="muted small" style="margin:0">Mac：${esc(lastMac.note)}</p>` : ""}
+    <div class="row"><button class="btn go big" id="ok">✓ 通过</button><button class="btn big" id="fix">✎ 要改</button></div>`;
+  if (s === "approved") top = `<div class="state ok"><b>✓ 已通过，可以发了</b> <button class="btn sm" id="undo" style="float:right">撤销</button><div class="small">照下面的清单一个个发。</div></div>`;
+  if (s === "revising") top = `<div class="state w"><span class="spin"></span><b>Mac 正在照你的意见改</b><div class="small">一般 5–15 分钟。改好会推送通知，这里也会自己换成新的一版。</div>${last ? `<q>${esc(last.note)}</q>` : ""}</div>`;
+  if (s === "error") top = `<div class="state e"><b>没改成</b>${lastMac?.note ? `<q>${esc(lastMac.note)}</q>` : ""}</div>
+    <div class="row"><button class="btn big" id="fix">再说一次</button><button class="btn go big" id="ok">就用这一版</button></div>`;
+  const hist = (L.history || []).filter(h => ["approve", "revise", "revised", "error", "reopen"].includes(h.action));
+  $("#review").innerHTML = top + `<div id="fixform"></div>` + (hist.length ? `<details style="margin-top:10px"><summary class="sumh small">来回记录（${hist.length}）</summary><ul class="hist">${hist.map(h =>
+    `<li>${hm(h.t)} <b>${h.who === "mac" ? "Mac" : "你"}</b>：${{approve: "通过", revise: "要改" + (h.all ? "（四个语言）" : ""), revised: `改好了，第 ${h.version} 版`, error: "没改成", reopen: "撤销通过"}[h.action]}${h.note ? `「${esc(h.note)}」` : ""}</li>`).join("")}</ul></details>` : "");
+  $("#ok") && ($("#ok").onclick = () => sendReview({action: "approve"}, "approved", "已通过。"));
+  $("#undo") && ($("#undo").onclick = () => sendReview({action: "reopen"}, "pending", "撤销了。"));
+  $("#fix") && ($("#fix").onclick = fixForm);
+}
+function fixForm() {
+  $("#fixform").innerHTML = `<div class="field"><textarea id="note" placeholder="哪里要改？比如：第 3 句换个说法；封面字太小；繁體「×××」台湾不这么说……&#10;可以按键盘上的麦克风用说的。"></textarea></div>
+    <label class="cb"><input type="checkbox" id="all"> 四个语言都这样改</label>
+    <div class="row"><button class="btn primary big" id="send">发给 Mac 改</button><button class="btn" id="cancel">取消</button></div>
+    <p class="muted small">以后每天都要照做的（比如某个用词、封面怎么做），写上「以后都这样」，Mac 会记进规矩里。</p>`;
+  $("#note").focus();
+  $("#cancel").onclick = () => $("#fixform").innerHTML = "";
+  $("#send").onclick = () => {
+    const note = $("#note").value.trim();
+    if (!note) return toast("先写要改什么。");
+    const all = $("#all").checked;
+    sendReview({action: "revise", note, lang: all ? "all" : lang}, "revising", "发出去了。Mac 一分钟内开始改。", all);
+  };
+}
+async function sendReview(msg, newState, done, all = false) {
+  $$("#review button").forEach(b => b.disabled = true);
+  const m = {lang, ...msg, t: localISO()};
+  try { await putInbox(`inbox/${cur}/review/${Date.now()}-${m.lang}.json`, m); }
+  catch (e) { toast("没发出去（" + e.message + "），再试一次"); $$("#review button").forEach(b => b.disabled = false); return; }
+  for (const k of all ? made() : [lang]) {   // show it right away; the Mac's copy replaces this within a minute or two
+    const L = review.langs[k] = RL(k); L.state = newState;
+    L.history = [...(L.history || []), {t: m.t, who: "you", action: msg.action, note: msg.note, all, version: L.version}];
+    const d = days.find(x => x.date === cur); d && ((d.review ||= {})[k] = newState);
+  }
+  toast(done); shell(); drawDay(); watchRevisions();
+}
+function watchRevisions() {   // while something is being re-edited, check every 20 s and swap in the new version when it lands
+  clearInterval(revT);
+  if (!made().some(k => RL(k).state === "revising")) return;
+  revT = setInterval(async () => {
+    const r = await tryJSON(`days/${cur}/review.json`, null); if (!r) return;
+    const changed = made().filter(k => (r.langs[k]?.version || 1) !== RL(k).version || (r.langs[k]?.state !== RL(k).state && RL(k).state === "revising"));
+    if (!changed.length) return;
+    const busy = made().some(k => r.langs[k]?.state === "revising");
+    if (changed.some(k => r.langs[k]?.state !== "revising")) {
+      review = r; meta = await tryJSON(`days/${cur}/meta.json`, meta);
+      const d = days.find(x => x.date === cur); d && (d.review = Object.fromEntries(Object.entries(r.langs).map(([k, v]) => [k, v.state])));
+      shell(); drawDay(); toast("新的一版来了。");
+      if (!busy) clearInterval(revT);
+    }
+  }, 20000);
+}
+
+// ---------- publish checklist ----------
+function postsFor(k) {
+  if (k === "zh") return meta.posts || {douyin: {title: meta.title, text: meta.caption}};
+  const x = meta.intl[k];
+  return x.posts || {youtube: {title: x.title, text: x.caption}, instagram: {text: x.ig}};
+}
+function drawPublish() {
+  const L = RL(lang), P = postsFor(lang), tips = meta.tips || TIPS0, posted = L.posted || {};
+  const box = (id, label, val) => `<div class="field"><div class="lbl">${label}<button class="btn sm" data-copy="${id}">复制</button></div><div class="box" id="${id}">${esc(val)}</div></div>`;
+  $("#publish").innerHTML = `<h3>发布清单 · ${LNAME[lang]}</h3>
+    ${L.state !== "approved" ? `<div class="banner">还没通过。可以先看文案，通过了再发。</div>` : ""}
+    ${PLATS[lang].filter(p => P[p]).map(p => { const x = P[p], done = posted[p];
+      return `<div class="plat ${done ? "done" : ""}"><div class="ph"><b>${PLAT[p]}</b>${done
+        ? `<span class="pill ok">已发 ✓</span><button class="btn sm" data-unpost="${p}">撤销</button>`
+        : `<button class="btn sm primary" data-post="${p}">发好了</button>`}</div>
+        ${done?.link ? `<div class="small muted" style="margin-top:4px;word-break:break-all">链接：${esc(done.link)}</div>` : ""}
+        ${done ? "" : (x.title ? box(`t_${p}`, "标题", x.title) : "") + box(`c_${p}`, p === "bilibili" ? "简介" : "文案", x.text) +
+          (x.tags?.length ? box(`g_${p}`, "标签", x.tags.join(" ")) : "") + `<div class="tip">${esc(tips[p] || "")}${lang === "zh" && p === "douyin" && vkey() === "mine" ? "（这版是你自己的声音，不用勾）" : ""}</div>`}</div>`; }).join("")}`;
+  $$("[data-copy]").forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText($("#" + b.dataset.copy).textContent); b.textContent = "已复制"; } catch (e) { b.textContent = "长按复制"; }
+    setTimeout(() => b.textContent = "复制", 1500);
+  });
+  $$("[data-post]").forEach(b => b.onclick = () => postedSheet(b.dataset.post));
+  $$("[data-unpost]").forEach(b => b.onclick = () => sendPosted(b.dataset.unpost, null));
+}
+function postedSheet(p) {
+  const s = document.createElement("div"); s.className = "sheet";
+  s.innerHTML = `<div class="card"><h3>${PLAT[p]} 发好了</h3><p class="muted small">贴上这条的链接（可选）：贴了以后每天自动拉播放量、点赞，放进数据报告。在 App 里点「分享 → 复制链接」。</p>
+    <input type="url" id="plink" placeholder="https://..." autocomplete="off"><div class="row"><button class="btn primary big" id="pok">确定</button><button class="btn" id="px">取消</button></div></div>`;
+  document.body.appendChild(s);
+  s.onclick = e => { if (e.target === s || e.target.id === "px") s.remove(); };
+  $("#pok").onclick = () => { const link = ($("#plink").value.match(/https?:\/\/\S+/) || [""])[0]; s.remove(); sendPosted(p, link); };
+}
+async function sendPosted(p, link) {
+  const m = {lang, action: link === null ? "unpost" : "posted", platform: p, link: link || "", t: localISO()};
+  try { await putInbox(`inbox/${cur}/review/${Date.now()}-${lang}.json`, m); } catch (e) { return toast("没记上（" + e.message + "），再试一次"); }
+  const L = review.langs[lang] = RL(lang); L.posted ||= {};
+  if (link === null) delete L.posted[p]; else L.posted[p] = {t: m.t, link: m.link};
+  toast(link === null ? "撤销了。" : link ? "记下了，会自动拉数据。" : "记下了。");
+  shell(); drawDay();
+}
+
+// ---------- 录自己的配音（简体） ----------
 let rec = null, chunks = [], t0 = 0, tick = null, take = null, nowLine = 0;
 function drawRecord() {
   const miss = status.stage === "missing" ? (status.missing || []).map(m => m.n - 1) : null;
   const lines = meta.lines.map((l, i) => ({l, i})).filter(x => !miss || miss.includes(x.i));
   $("#record").innerHTML = `
-    <h3>${miss ? "补录这几句就行" : status.stage === "mine" ? "想重录？" : "照稿录音"}</h3>
-    <p class="muted" style="margin:0">${miss ? "只念下面这几句，不用从头来。" : "一口气念完。念错了停一秒，把那句重念，程序用最后一遍。停顿长了会自动剪短。"}</p>
-    <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">听 AI 参考（语气和快慢）</summary><audio id="ref" controls preload="none"></audio></details>
+    <p class="muted" style="margin:8px 0 0">现在：${STAGE[status.stage] || ""}。${miss ? "只念下面这几句，不用从头来。" : "一口气念完。念错了停一秒，把那句重念，程序用最后一遍。换好以后「简体」的视频就是你的声音。"}</p>
+    <details style="margin-top:8px"><summary class="muted">听 AI 参考（语气和快慢）▸</summary><audio id="ref" controls preload="none"></audio></details>
     <ol class="script" id="lines">${lines.map(x => `<li value="${x.i + 1}" data-i="${x.i}">${mark(x.l)}</li>`).join("")}</ol>
     <div class="recbar" id="bar"></div>`;
   if (miss) $("#lines").style.counterReset = "none";
-  document.querySelectorAll("#lines li").forEach((li, k) => { li.style.counterSet = `n ${+li.value}`; li.onclick = () => focusLine(k); });
+  $$("#lines li").forEach((li, k) => { li.style.counterSet = `n ${+li.value}`; li.onclick = () => focusLine(k); });
   $("#ref").parentElement.addEventListener("toggle", async e => {
     if (!e.target.open || $("#ref").src) return;
     const b = await gh(`days/${cur}/ai.mp3?ref=main`, {progress: () => {}}); $("#ref").src = URL.createObjectURL(b);
@@ -218,17 +455,17 @@ function drawRecord() {
   bar(status.stage === "working" ? "wait" : "idle");
 }
 function focusLine(k) {
-  const lis = [...document.querySelectorAll("#lines li")]; nowLine = Math.max(0, Math.min(k, lis.length - 1));
-  lis.forEach((li, j) => { li.classList.toggle("now", rec && j === nowLine); li.classList.toggle("dim", rec && j < nowLine); });
+  const lis = $$("#lines li"); nowLine = Math.max(0, Math.min(k, lis.length - 1));
+  lis.forEach((li, j) => { li.classList.toggle("now", !!rec && j === nowLine); li.classList.toggle("dim", !!rec && j < nowLine); });
   rec && lis[nowLine].scrollIntoView({block: "center", behavior: "smooth"});
 }
 function bar(state, msg = "") {
-  const b = $("#bar");
-  if (state === "idle") b.innerHTML = `<button class="btn rec" id="go">● 开始录音</button><span class="msg">${msg || "录的时候点一下屏幕上的句子，可以标出念到哪了。"}</span>`;
-  if (state === "rec") b.innerHTML = `<span class="dot"></span><span class="t" id="tm">0:00</span><button class="btn primary" id="stop">■ 录完了</button><button class="btn" id="next">下一句 ↓</button>`;
+  const b = $("#bar"); if (!b) return;
+  if (state === "idle") b.innerHTML = `<button class="btn rec" id="go">● 开始录音</button><span class="msg">${msg || "录的时候点一下句子，可以标出念到哪了。"}</span>`;
+  if (state === "rec") b.innerHTML = `<span class="blink"></span><span class="t" id="tm">0:00</span><button class="btn primary" id="stop">■ 录完了</button><button class="btn" id="next">下一句 ↓</button>`;
   if (state === "done") b.innerHTML = `<audio id="back" controls src="${take.url}"></audio><button class="btn primary" id="up">上传，换成我的声音</button><button class="btn" id="again">重录</button><span class="msg">${msg || "先听一遍，没问题就上传。"}</span>`;
   if (state === "up") b.innerHTML = `<span class="msg">上传中…</span>`;
-  if (state === "wait") b.innerHTML = `<span class="dot" style="background:#2459c6"></span><span class="msg" style="flex-basis:auto">${msg || "已上传。Mac mini 正在换你的声音，一般两三分钟，好了这里会自己变。"}</span>`;
+  if (state === "wait") b.innerHTML = `<span class="blink" style="background:var(--blue)"></span><span class="msg" style="flex-basis:auto">${msg || "已上传。Mac 正在换你的声音，一般两三分钟，好了这里会自己变。"}</span>`;
   $("#go") && ($("#go").onclick = start);
   $("#stop") && ($("#stop").onclick = () => rec.stop());
   $("#next") && ($("#next").onclick = () => focusLine(nowLine + 1));
@@ -254,9 +491,9 @@ async function start() {
 async function upload() {
   if (take.secs < 3) return bar("done", "太短了，重录一下。");
   bar("up");
-  const b64 = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(",")[1]); f.readAsDataURL(take.blob); });
+  const data = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(",")[1]); f.readAsDataURL(take.blob); });
   const name = new Date().toTimeString().slice(0, 8).replace(/:/g, "") + "." + take.ext;
-  try { await gh(`inbox/${cur}/${name}`, {raw: false, method: "PUT", body: {message: `录音 ${cur} ${name}`, content: b64, branch: "inbox"}}); }
+  try { await gh(`inbox/${cur}/${name}`, {raw: false, method: "PUT", body: {message: `录音 ${cur} ${name}`, content: data, branch: "inbox"}}); }
   catch (e) { return bar("done", "上传失败（" + e.message + "），再点一次上传。"); }
   bar("wait"); poll();
 }
@@ -267,14 +504,40 @@ function poll() {
     try {
       const s = await getJSON(`days/${cur}/status.json`);
       if (s.updated !== status.updated && s.stage !== "working") {
-        clearInterval(pollT); status = s; const d = days.find(x => x.date === cur); d && (d.stage = s.stage);
-        blobs.mine && (URL.revokeObjectURL(blobs.mine), delete blobs.mine);
-        shell(); drawWatch(); drawRecord();
+        clearInterval(pollT); status = s;
+        Object.keys(blobs).filter(k => k.startsWith("mine@")).forEach(k => { URL.revokeObjectURL(blobs[k]); delete blobs[k]; });
+        which = null; shell(); drawDay();
         if (s.stage === "error") bar("idle", "换声音出错了，可以重录再传一次，或者告诉 Claude。");
-      } else if (Date.now() - since > 15 * 60e3) { clearInterval(pollT); bar("wait", "比平时久，Mac mini 可能关机或断网了。"); }
+      } else if (Date.now() - since > 15 * 60e3) { clearInterval(pollT); bar("wait", "比平时久，Mac 可能关机或断网了。"); }
     } catch (e) {}
   }, 10000);
 }
+
+// ---------- 数据 ----------
+const fmt = n => n == null ? "—" : n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1) + "万" : String(n);
+async function openData() {
+  cur = null; clearInterval(pollT); clearInterval(revT);
+  shell("data");
+  $("#main").innerHTML = `<p class="muted">读取中…</p>`;
+  const r = await tryJSON("reports/latest.json", null);
+  if (!r) { $("#main").innerHTML = `<div class="card"><h3>还没有数据报告</h3><p class="muted">每天早上出片后生成一份；每周一早上多一份上周的详细报告。发完片子在发布清单里点「发好了」并贴上链接，才拉得到那一条的数据。</p></div>`; return; }
+  const H = r.health || [], W = r.weekly, V = r.videos || [];
+  $("#main").innerHTML = `
+    <div class="oneline ${H.some(h => !h.ok) ? "bad" : ""}"><b>今天：</b>${esc(r.line)}<div class="small muted">更新于 ${hm(r.updated)}</div></div>
+    ${H.length ? `<section class="card"><h3>运行情况</h3><table>${H.map(h => `<tr><td>${h.ok ? "✓" : "⚠️"}</td><td>${esc(h.what)}</td><td class="muted">${esc(h.detail || "")}</td></tr>`).join("")}</table></section>` : ""}
+    ${W ? `<section class="card" style="margin-top:14px"><h3>上周（${esc(W.from)} ~ ${esc(W.to)}）</h3>
+      <div class="kpis">${(W.kpis || []).map(k => `<div class="kpi"><b>${fmt(k.value)}</b><span>${esc(k.label)}</span></div>`).join("")}</div>
+      <table style="margin-top:10px"><tr><th>平台</th><th>语言</th><th class="n">发了</th><th class="n">播放</th><th class="n">平均</th><th class="n">赞</th><th>最好的一条</th></tr>
+      ${(W.rows || []).map(x => `<tr><td>${esc(PLAT[x.platform] || x.platform)}</td><td>${esc(LNAME[x.lang] || x.lang)}</td><td class="n">${x.posted}</td><td class="n">${fmt(x.views)}</td><td class="n">${fmt(x.avg)}</td><td class="n">${fmt(x.likes)}</td><td>${esc(x.best || "")}</td></tr>`).join("")}</table>
+      ${(W.notes || []).map(n => `<p class="small">${esc(n)}</p>`).join("")}</section>` : ""}
+    <section class="card" style="margin-top:14px"><h3>每一条（最近 ${V.length} 条已发的）</h3>
+      <table><tr><th>日期</th><th>平台</th><th class="n">播放</th><th class="n">赞</th><th class="n">评论</th></tr>
+      ${V.map(v => `<tr><td>${esc(v.date.slice(5))} ${esc(v.game)}<div class="small muted">${esc(LNAME[v.lang] || v.lang)}</div></td><td>${v.link ? `<a href="${esc(v.link)}" target="_blank" rel="noopener">${esc(PLAT[v.platform] || v.platform)}</a>` : esc(PLAT[v.platform] || v.platform)}</td>
+        <td class="n">${fmt(v.views)}</td><td class="n">${fmt(v.likes)}</td><td class="n">${fmt(v.comments)}</td></tr>`).join("")}</table>
+      <p class="muted small">${esc(r.sources || "")}</p></section>`;
+}
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 boot();
 </script>
 </body>
