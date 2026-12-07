@@ -70,7 +70,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const mark = s => esc(s).replace(/【(.+?)】/g, "<em>$1</em>").replace(/[《》]/g, "");
 let token = localStorage.getItem("dd-token") || "";
-let days = [], cur = null, meta = null, status = null, blobs = {}, pollT = null;
+let days = [], cur = null, meta = null, status = null, blobs = {}, raws = {}, pollT = null;
 
 async function gh(path, {raw = true, method = "GET", body = null, progress = null} = {}) {
   const r = await fetch(API + path, {method, cache: "no-store", body: body && JSON.stringify(body),
@@ -129,7 +129,7 @@ function shell() {
 
 async function open(date) {
   cur = date; location.hash = date; clearInterval(pollT);
-  Object.values(blobs).forEach(u => URL.revokeObjectURL(u)); blobs = {};
+  Object.values(blobs).forEach(u => URL.revokeObjectURL(u)); blobs = {}; raws = {};
   shell();
   $("#watch").innerHTML = `<p class="muted">读取中…</p>`;
   try { [meta, status] = await Promise.all([getJSON(`days/${date}/meta.json`), getJSON(`days/${date}/status.json`)]); }
@@ -146,7 +146,7 @@ function drawWatch() {
     <div class="player" id="player">点下面的按钮加载视频</div>
     <div class="tabs">${hasMine ? `<button class="tab" data-v="mine" aria-pressed="true">你的配音版</button>` : ""}
       <button class="tab" data-v="video" aria-pressed="${!hasMine}">AI 配音版</button></div>
-    <div class="row"><button class="btn" id="dl">下载视频</button><button class="btn" id="dlc">下载封面</button></div>
+    <div class="row"><button class="btn primary" id="share" hidden>存到相册 / 发抖音</button><button class="btn" id="dl">下载视频</button><button class="btn" id="dlc">下载封面</button></div>
     <div class="field"><label>标题</label><div class="box" id="t">${esc(meta.title)}</div>
       <div class="row"><button class="btn" data-copy="t">复制标题</button></div></div>
     <div class="field"><label>文案</label><div class="box" id="c">${esc(meta.caption)}</div>
@@ -161,15 +161,23 @@ function drawWatch() {
     if (!blobs[v]) {
       p.innerHTML = `加载视频… <div class="prog" style="width:0"></div>`;
       try { const b = await gh(`days/${cur}/${v}.mp4?ref=main`, {progress: f => { const x = $(".prog", p); x && (x.style.width = (f * 100) + "%"); }});
-            blobs[v] = URL.createObjectURL(new Blob([b], {type: "video/mp4"})); }
+            raws[v] = new Blob([b], {type: "video/mp4"}); blobs[v] = URL.createObjectURL(raws[v]); }
       catch (e) { p.textContent = "视频加载失败，刷新再试"; return; }
     }
     if (which === v) p.innerHTML = `<video src="${blobs[v]}" controls playsinline></video>`;
   };
   document.querySelectorAll(".tab").forEach(t => t.onclick = () => load(t.dataset.v));
   load(which);
-  $("#dl").onclick = async () => { if (!blobs[which]) await load(which); save(blobs[which], `${cur}_${meta.game}${which === "mine" ? "_我的配音" : "_AI配音"}.mp4`); };
+  $("#dl").onclick = async () => { if (!blobs[which]) await load(which); save(blobs[which], vname()); };
   $("#dlc").onclick = async () => { const b = await gh(`days/${cur}/cover.jpg?ref=main`, {progress: () => {}}); save(URL.createObjectURL(b), `${cur}_${meta.game}_封面.jpg`); };
+  const vname = () => `${cur}_${meta.game}${which === "mine" ? "_我的配音" : "_AI配音"}.mp4`;
+  if (navigator.canShare && navigator.canShare({files: [new File([new Blob(["x"])], "t.mp4", {type: "video/mp4"})]})) {
+    $("#share").hidden = false;
+    $("#share").onclick = async () => {   // phone share sheet: 存储视频 to Photos, or straight into the Douyin app
+      if (!raws[which]) { await load(which); return; }
+      try { await navigator.share({files: [new File([raws[which]], vname(), {type: "video/mp4"})]}); } catch (e) {}
+    };
+  }
   document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
     try { await navigator.clipboard.writeText($("#" + b.dataset.copy).textContent); b.textContent = "已复制"; } catch (e) { b.textContent = "长按上面的字复制"; }
     setTimeout(() => b.textContent = b.dataset.copy === "t" ? "复制标题" : "复制文案", 1500);
