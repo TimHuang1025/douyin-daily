@@ -139,6 +139,7 @@ async function open(date) {
   if (status.stage === "working") poll();
 }
 
+const INTL = [["en", "English"], ["es", "Español"]];
 function drawWatch() {
   const st = STAGE[status.stage] || ["", ""], hasMine = status.stage === "mine";
   $("#watch").innerHTML = `
@@ -146,18 +147,29 @@ function drawWatch() {
     <p class="muted" style="margin:0 0 10px">${esc(meta.date)} 发</p>
     <div class="player" id="player">点下面的按钮加载视频</div>
     <div class="tabs">${hasMine ? `<button class="tab" data-v="mine" aria-pressed="true">你的配音版</button>` : ""}
-      <button class="tab" data-v="video" aria-pressed="${!hasMine}">AI 配音版</button></div>
-    <div class="row"><button class="btn primary" id="share" hidden>存到相册 / 发抖音</button><button class="btn" id="dl">下载视频</button><button class="btn" id="dlc">下载封面</button></div>
-    <div class="field"><label>标题</label><div class="box" id="t">${esc(meta.title)}</div>
-      <div class="row"><button class="btn" data-copy="t">复制标题</button></div></div>
-    <div class="field"><label>文案</label><div class="box" id="c">${esc(meta.caption)}</div>
-      <div class="row"><button class="btn" data-copy="c">复制文案</button></div></div>
-    ${meta.note ? `<div class="note">${esc(meta.note)}</div>` : ""}
-    <p class="muted" style="margin-top:12px">${hasMine ? "用你自己声音的这版，发的时候不用勾「内容由AI生成」。" : "AI 配音版急着发也能发，记得勾「内容由AI生成」。"}</p>`;
+      <button class="tab" data-v="video" aria-pressed="${!hasMine}">AI 配音版</button>
+      ${INTL.filter(([k]) => meta.intl?.[k]).map(([k, n]) => `<button class="tab" data-v="${k}" aria-pressed="false">${n}</button>`).join("")}</div>
+    <div class="row"><button class="btn primary" id="share" hidden>存到相册 / 发出去</button><button class="btn" id="dl">下载视频</button><button class="btn" id="dlc">下载封面</button></div>
+    <div id="texts"></div>`;
   let which = hasMine ? "mine" : "video";
+  const texts = v => {   // 中文：抖音的标题和文案；English / Español：YouTube 标题、说明，Instagram 文案
+    const x = meta.intl?.[v];
+    const f = (id, label, val) => `<div class="field"><label>${label}</label><div class="box" id="${id}">${esc(val)}</div>
+      <div class="row"><button class="btn" data-copy="${id}" data-l="复制${/^[A-Z]/.test(label) ? " " : ""}${label}">复制${/^[A-Z]/.test(label) ? " " : ""}${label}</button></div></div>`;
+    $("#texts").innerHTML = x
+      ? f("t", "YouTube 标题", x.title) + f("c", "YouTube 说明", x.caption) + f("g", "Instagram 文案", x.ig) +
+        `<p class="muted" style="margin-top:12px">发 YouTube Shorts 和 Instagram Reels。配音是 AI 的：YouTube 上传时「Altered or synthetic content」选 Yes，Instagram 打开「AI label」。封面：YouTube 在手机上传时选第一帧（就是封面）；Instagram 点「Edit cover」用下载的封面。</p>`
+      : f("t", "标题", meta.title) + f("c", "文案", meta.caption) + (meta.note ? `<div class="note">${esc(meta.note)}</div>` : "") +
+        `<p class="muted" style="margin-top:12px">${hasMine ? "用你自己声音的这版，发的时候不用勾「内容由AI生成」。" : "AI 配音版急着发也能发，记得勾「内容由AI生成」。"}</p>`;
+    document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+      try { await navigator.clipboard.writeText($("#" + b.dataset.copy).textContent); b.textContent = "已复制"; } catch (e) { b.textContent = "长按上面的字复制"; }
+      setTimeout(() => b.textContent = b.dataset.l, 1500);
+    });
+  };
   const load = async v => {
     which = v;
     document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-pressed", t.dataset.v === v));
+    texts(v);
     const p = $("#player");
     if (!blobs[v]) {
       p.innerHTML = `加载视频… <div class="prog" style="width:0"></div>`;
@@ -174,8 +186,9 @@ function drawWatch() {
   document.querySelectorAll(".tab").forEach(t => t.onclick = () => load(t.dataset.v));
   load(which);
   $("#dl").onclick = async () => { if (!blobs[which]) await load(which); save(blobs[which], vname()); };
-  $("#dlc").onclick = async () => { const b = await gh(`days/${cur}/cover.jpg?ref=main`, {progress: () => {}}); save(URL.createObjectURL(b), `${cur}_${meta.game}_封面.jpg`); };
-  const vname = () => `${cur}_${meta.game}${which === "mine" ? "_我的配音" : "_AI配音"}.mp4`;
+  $("#dlc").onclick = async () => { const c = meta.intl?.[which] ? `cover_${which}` : "cover";
+    const b = await gh(`days/${cur}/${c}.jpg?ref=main`, {progress: () => {}}); save(URL.createObjectURL(b), `${cur}_${meta.game}_${c === "cover" ? "封面" : c}.jpg`); };
+  const vname = () => `${cur}_${meta.game}${which === "mine" ? "_我的配音" : which === "video" ? "_AI配音" : "_" + which}.mp4`;
   if (navigator.canShare && navigator.canShare({files: [new File([new Blob(["x"])], "t.mp4", {type: "video/mp4"})]})) {
     $("#share").hidden = false;
     $("#share").onclick = async () => {   // phone share sheet: 存储视频 to Photos, or straight into the Douyin app
@@ -183,10 +196,6 @@ function drawWatch() {
       try { await navigator.share({files: [new File([raws[which]], vname(), {type: "video/mp4"})]}); } catch (e) {}
     };
   }
-  document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
-    try { await navigator.clipboard.writeText($("#" + b.dataset.copy).textContent); b.textContent = "已复制"; } catch (e) { b.textContent = "长按上面的字复制"; }
-    setTimeout(() => b.textContent = b.dataset.copy === "t" ? "复制标题" : "复制文案", 1500);
-  });
 }
 function save(url, name) { const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
 
