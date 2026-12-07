@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>抖音日更</title>
+<link rel="icon" href="data:,">
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--ink:#16161a;--sub:#6b6b75;--line:#e4e2dc;--accent:#fe2c55;--ok:#14a05a;--warn:#d97706;--hl:#ffd400}
 *{box-sizing:border-box}
@@ -146,7 +147,7 @@ function drawWatch() {
     <div class="tabs">${hasMine ? `<button class="tab" data-v="mine" aria-pressed="true">你的配音版</button>` : ""}
       <button class="tab" data-v="video" aria-pressed="${!hasMine}">AI 配音版</button></div>
     <div class="row"><button class="btn" id="dl">下载视频</button><button class="btn" id="dlc">下载封面</button></div>
-    <div class="field"><label>标题（封面大字也是它）</label><div class="box" id="t">${esc(meta.title)}</div>
+    <div class="field"><label>标题</label><div class="box" id="t">${esc(meta.title)}</div>
       <div class="row"><button class="btn" data-copy="t">复制标题</button></div></div>
     <div class="field"><label>文案</label><div class="box" id="c">${esc(meta.caption)}</div>
       <div class="row"><button class="btn" data-copy="c">复制文案</button></div></div>
