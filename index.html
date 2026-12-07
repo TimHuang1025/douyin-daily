@@ -523,7 +523,7 @@ async function openData() {
   if (!r) { $("#main").innerHTML = `<div class="card"><h3>还没有数据报告</h3><p class="muted">每天早上出片后生成一份；每周一早上多一份上周的详细报告。发完片子在发布清单里点「发好了」并贴上链接，才拉得到那一条的数据。</p></div>`; return; }
   const H = r.health || [], W = r.weekly, V = r.videos || [];
   $("#main").innerHTML = `
-    <div class="oneline ${H.some(h => !h.ok) ? "bad" : ""}"><b>今天：</b>${esc(r.line)}<div class="small muted">更新于 ${hm(r.updated)}</div></div>
+    <div class="oneline ${H.some(h => !h.ok) ? "bad" : ""}">${esc(r.line).replace(/｜/g, "<br>")}<div class="small muted">更新于 ${hm(r.updated)}</div></div>
     ${H.length ? `<section class="card"><h3>运行情况</h3><table>${H.map(h => `<tr><td>${h.ok ? "✓" : "⚠️"}</td><td>${esc(h.what)}</td><td class="muted">${esc(h.detail || "")}</td></tr>`).join("")}</table></section>` : ""}
     ${W ? `<section class="card" style="margin-top:14px"><h3>上周（${esc(W.from)} ~ ${esc(W.to)}）</h3>
       <div class="kpis">${(W.kpis || []).map(k => `<div class="kpi"><b>${fmt(k.value)}</b><span>${esc(k.label)}</span></div>`).join("")}</div>
