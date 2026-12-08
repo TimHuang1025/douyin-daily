@@ -229,7 +229,7 @@ function pushSheet(st) {
     ? `<p>iPhone 要先把这个网页放到主屏幕，才能收通知：</p><ol><li>点 Safari 下面的「分享」按钮 <b>⬆︎</b></li><li>选「<b>添加到主屏幕</b>」</li><li>从主屏幕上的「审片」图标打开（要再填一次钥匙），再点「开通知」</li></ol><p class="muted">需要 iOS 16.4 以上。</p>`
     : st === "denied" ? `<p>这台设备之前拒绝了通知。到系统设置里把这个网页（或「审片」App）的通知打开，再回来点一次。</p>`
     : st === "no" ? `<p>这个浏览器收不了网页通知。iPhone 用 Safari 加到主屏幕；Android 用 Chrome。</p>`
-    : `<p>片子做好、改好、每天的数据都会推到这台设备上。</p><p class="muted">晚上 11 点到早上 8 点做好的，8 点再推，不会半夜吵你。</p><div class="row"><button class="btn primary big" id="pushgo">开通知</button></div>`;
+    : `<p>片子做好、改好、每天的数据都会推到这台设备上。</p><p class="muted">晚上 11 点到早上 5 点做好的片子和数据，5 点再推，不会半夜吵你。</p><div class="row"><button class="btn primary big" id="pushgo">开通知</button></div>`;
   const s = document.createElement("div"); s.className = "sheet";
   s.innerHTML = `<div class="card"><h3>手机通知</h3>${body}<div class="row"><button class="btn big" id="pushx">关闭</button></div></div>`;
   document.body.appendChild(s);
