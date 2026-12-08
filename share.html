@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>发片清单</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="发片清单">
+<meta name="theme-color" content="#f6f5f2">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#16161a;--sub:#6b6b75;--line:#e4e2dc;--ok:#14a05a;--okbg:#dcf5e7;--warn:#b45309;--warnbg:#fff1d6;--red:#c22;--redbg:#ffe5e5}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 14px 80px}
+header{display:flex;align-items:center;gap:8px;margin:4px 0 12px}
+header h1{font-size:21px;margin:0 auto 0 0;white-space:nowrap}
+.hbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;font:inherit;font-size:13px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;margin:0 -14px;padding-inline:14px}
+.days::-webkit-scrollbar{display:none}
+.day{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:7px 11px;cursor:pointer;text-align:left;font:inherit;color:inherit;max-width:200px}
+.day b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day small{font-size:12px;color:var(--sub)}
+.day[aria-current=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.day.done small{color:var(--ok);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.card h2{font-size:19px;margin:0}.card h3{font-size:16px;margin:0 0 6px}
+.muted{color:var(--sub);font-size:14px}.small{font-size:13px}
+.player{position:relative;aspect-ratio:9/16;width:min(100%,calc(62vh * 9 / 16));margin:10px auto 0;background:#111;border-radius:12px;overflow:hidden;display:grid;place-items:center;color:#aaa;font-size:14px}
+.player video{width:100%;height:100%;display:block;background:#000}
+.prog{height:4px;background:#888;position:absolute;left:0;bottom:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row.c{justify-content:center}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 14px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;text-decoration:none}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.go{background:var(--ok);color:#fff;border-color:var(--ok)}
+.btn.big{flex:1;font-size:17px;min-height:52px}
+.btn.sm{font-size:13px;padding:5px 10px;min-height:34px;border-radius:8px}
+.btn:disabled{opacity:.45}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.pill.ok{background:var(--okbg);color:#0d7a43}.pill.p{background:var(--warnbg);color:var(--warn)}
+.plat{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px;background:var(--card)}
+.plat.done{background:#f3fbf6;border-color:#bfe6cf}
+.ph{display:flex;align-items:center;gap:8px}.ph b{font-size:17px;margin-right:auto}
+.field{margin-top:10px}.field .lbl{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--sub);margin-bottom:4px}
+.field .box{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fbfaf8;font-size:14.5px;white-space:pre-wrap;word-break:break-word;max-height:9.5em;overflow:auto}
+.tip{font-size:13px;color:var(--warn);background:#fffaf0;border-radius:8px;padding:7px 10px;margin-top:10px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.acts .n{font-size:13px;color:var(--sub)}
+.link{font-size:13px;word-break:break-all;margin-top:6px}
+.link a{color:var(--ink)}
+input[type=url],input[type=text]{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;background:#fbfaf8;color:var(--ink)}
+.setup ol{padding-left:22px}.setup li{margin:6px 0}
+code{background:#f0eee9;padding:1px 6px;border-radius:5px;font-size:.92em;word-break:break-all}
+.msg{font-size:14px;color:var(--sub);margin-top:8px}.msg.err{color:var(--red)}
+.empty{text-align:center;padding:40px 10px;color:var(--sub)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:92vw;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet .card{width:min(560px,100%);border-radius:18px 18px 0 0;margin:0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+details>summary{cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="toast"></div>
+<script>
+// 帮手页面（12-08）：只看得到号主点了「通过」的简体片子；能点「发了」、传后台截图。数据在私有仓库 douyin-share，
+// 钥匙（只能动这个仓库的 token）在链接的 #k= 里，不会发到任何服务器。Mac 上 pipeline/share.py 维护这个仓库。
+const OWNER = "TimHuang1025", REPO = "douyin-share";
+const API = `https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
+const PLAT = {douyin: "抖音", bilibili: "B站", kuaishou: "快手"}, PLATS = ["douyin", "bilibili", "kuaishou"];
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const localISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 19);
+const md = d => `${+d.slice(5, 7)}月${+d.slice(8, 10)}日`;
+function toast(t, ms = 2600) { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), ms); }
+
+const fromLink = (location.hash.match(/[#&]k=([\w-]+)/) || [])[1];
+if (fromLink) localStorage.setItem("ds-token", fromLink);
+let token = fromLink || localStorage.getItem("ds-token") || "";
+let days = [], cur = null, raws = {}, blobs = {}, pend = JSON.parse(localStorage.getItem("ds-pend") || "{}"), loadT = null;
+const linkFor = t => `${location.origin}${location.pathname}#k=${t}`;
+
+async function gh(path, {raw = true, method = "GET", body = null, progress = null} = {}) {
+  const r = await fetch(API + path, {method, cache: "no-store", body: body && JSON.stringify(body),
+    headers: {Authorization: `Bearer ${token}`, Accept: raw ? "application/vnd.github.raw" : "application/vnd.github+json"}});
+  if (r.status === 401 || r.status === 403) throw new Error("token");
+  if (!r.ok) throw new Error(`${r.status}`);
+  if (!progress) return r;
+  const total = +r.headers.get("content-length") || 0, rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length; total && progress(got / total); }
+  return new Blob(parts);
+}
+const b64text = s => { let x = ""; for (const c of new TextEncoder().encode(s)) x += String.fromCharCode(c); return btoa(x); };
+const put = (path, content) => gh(path, {raw: false, method: "PUT", body: {message: path, content, branch: "inbox"}});
+
+// ---------- 没有钥匙：帮手看到一句话；号主在这里做链接 ----------
+function setup(err) {
+  const owner = location.hash === "#owner";   // from the review page's 「给帮手的链接」
+  $("#app").innerHTML = `<header><h1>发片清单</h1></header>
+    ${owner && !err ? "" : `<div class="card"><h3>${err ? "链接打不开了" : "要用链接打开"}</h3>
+      <p class="muted">${err ? esc(err) : "这个页面要用号主发给你的那条链接打开。"}</p></div>`}
+    <details class="card setup" ${owner ? "open" : ""}><summary><b>我是号主：做一条给帮手的链接</b></summary>
+      <p class="muted">帮手只看得到你点了「通过」的简体片子（最近 14 天），能点「发了」、传后台截图。他的钥匙只能动 <code>${REPO}</code> 这个仓库，打不开你的审片仓库。</p>
+      <ol>
+        <li>打开 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → 新建 token</a></li>
+        <li><b>Token name</b> 填「帮手发片」；<b>Expiration</b> 选最长</li>
+        <li><b>Repository access</b> 选 <b>Only select repositories</b> → <b>只选</b> <code>${REPO}</code>（别选 douyin-daily-data）</li>
+        <li><b>Permissions</b> → Repository permissions → <b>Contents</b> 选 <b>Read and write</b></li>
+        <li>点最下面 <b>Generate token</b>，复制，粘贴到这里</li>
+      </ol>
+      <input type="text" id="tok" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
+      <div class="row"><button class="btn primary" id="mk">做链接</button></div>
+      <div id="made"></div></details>`;
+  $("#mk").onclick = async () => {
+    const t = $("#tok").value.trim(); if (!t) return;
+    const old = token; token = t;
+    try {
+      await gh("days.json?ref=main");
+      const repoOK = await fetch(`https://api.github.com/repos/${OWNER}/douyin-daily-data`, {headers: {Authorization: `Bearer ${t}`}});
+      if (repoOK.ok) { token = old; $("#made").innerHTML = `<p class="msg err">这把钥匙还能打开你的审片仓库 douyin-daily-data。回 GitHub 把 Repository access 改成只选 ${REPO}，再粘贴一次。</p>`; return; }
+    } catch (e) { token = old; $("#made").innerHTML = `<p class="msg err">${e.message === "token" ? "这把钥匙打不开 " + REPO + "，检查第 3、4 步。" : "连不上 GitHub（" + esc(e.message) + "）。"}</p>`; return; }
+    localStorage.setItem("ds-token", t); localStorage.setItem("ds-owner", "1");
+    $("#made").innerHTML = ownerBox(t) + `<div class="row"><button class="btn" id="look">看看他看到的样子</button></div>`;
+    wireOwner(t); $("#look").onclick = () => { location.hash = "k=" + t; boot(); };
+  };
+}
+function ownerBox(t) {
+  return `<div class="card" style="background:#fbfaf8"><b>给帮手的链接</b>
+    <div class="field"><div class="box" id="olink">${esc(linkFor(t))}</div></div>
+    <div class="row"><button class="btn primary" id="ocopy">复制链接</button></div>
+    <p class="muted small">用微信发给他。微信里打不开的话，让他点右上角「…」→「在浏览器打开」。<br>不想让他看了：到 GitHub 的 <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">token 列表</a>把「帮手发片」删掉，这条链接马上失效。</p></div>`;
+}
+function wireOwner() {
+  $("#ocopy").onclick = async () => { try { await navigator.clipboard.writeText($("#olink").textContent); toast("复制好了，发给他吧。"); } catch (e) { toast("长按上面的链接复制"); } };
+}
+
+// ---------- 清单 ----------
+function merged(d) {   // what the Mac has, plus what was just sent from here and the Mac has not picked up yet
+  const e = JSON.parse(JSON.stringify(d)); e.posted ||= {}; e.shots ||= {};
+  for (const p of PLATS) {
+    const k = `${d.date}/${p}`, x = pend[k]; if (!x) continue;
+    if (Date.now() - x.t > 15 * 60e3) { delete pend[k]; continue; }
+    if ("posted" in x) { if (x.posted) e.posted[p] = x.posted; else delete e.posted[p]; }
+    if (x.shots) e.shots[p] = Math.max(e.shots[p] || 0, (x.base || 0) + x.shots);
+  }
+  localStorage.setItem("ds-pend", JSON.stringify(pend));
+  return e;
+}
+async function load() {
+  try { days = await (await gh("days.json?ref=main")).json(); }
+  catch (e) { if (e.message === "token") { localStorage.removeItem("ds-token"); token = ""; return setup("钥匙过期或被号主删掉了。找号主要一条新链接。"); } return toast("连不上（" + e.message + "），等一下再刷新。", 5000); }
+  for (const d of days) for (const p of PLATS) {   // the Mac caught up: drop what was waiting
+    const k = `${d.date}/${p}`, x = pend[k]; if (!x) continue;
+    if ("posted" in x && !!d.posted?.[p] === !!x.posted) delete x.posted;
+    if (x.shots && (d.shots?.[p] || 0) >= (x.base || 0) + x.shots) delete x.shots;
+    if (!("posted" in x) && !x.shots) delete pend[k];
+  }
+  draw();
+}
+const nDone = d => PLATS.filter(p => d.posts?.[p] && d.posted[p]).length;
+const nAll = d => PLATS.filter(p => d.posts?.[p]).length;
+function draw() {
+  const list = days.map(merged);
+  if (!list.length) {
+    $("#app").innerHTML = head() + `<div class="card empty">现在没有要发的片子。<br>号主审过以后会出现在这里。</div>`;
+    return wireHead();
+  }
+  if (!cur || !list.find(d => d.date === cur)) cur = ([...list].reverse().find(d => nDone(d) < nAll(d)) || list[0]).date;
+  const d = list.find(x => x.date === cur);
+  $("#app").innerHTML = head() + `
+    <div class="days">${list.map(x => `<button class="day ${nDone(x) === nAll(x) ? "done" : ""}" data-d="${x.date}" aria-current="${x.date === cur}"><b>${esc(x.game)}</b><small>${md(x.date)}发 · ${nDone(x) === nAll(x) ? "都发了 ✓" : `发了 ${nDone(x)}/${nAll(x)}`}</small></button>`).join("")}</div>
+    <div class="card">
+      <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><h2>${esc(d.game)}</h2><span class="muted small">${md(d.date)}发${d.mine ? " · 真人配音" : ""}</span></div>
+      <div class="player" id="player">加载视频…</div>
+      <div class="row c"><button class="btn primary" id="share" hidden>存到相册</button><button class="btn" id="dl">下载视频</button><button class="btn" id="dlc">下载封面</button></div>
+    </div>
+    ${PLATS.filter(p => d.posts?.[p]).map(p => plat(d, p)).join("")}`;
+  wireHead();
+  $$(".day").forEach(b => b.onclick = () => { cur = b.dataset.d; draw(); window.scrollTo({top: 0}); });
+  loadVideo(d);
+  $("#dl").onclick = async () => { await loadVideo(d); blobs[d.date] && save(blobs[d.date], `${d.date}_${d.game}.mp4`); };
+  $("#dlc").onclick = async () => { try { const b = await gh(`days/${d.date}/cover.jpg?ref=main`, {progress: () => {}}); save(URL.createObjectURL(b), `${d.date}_${d.game}_封面.jpg`); } catch (e) { toast("封面下载失败"); } };
+  if (navigator.canShare && navigator.canShare({files: [new File([new Blob(["x"])], "t.mp4", {type: "video/mp4"})]})) {
+    $("#share").hidden = false;
+    $("#share").onclick = async () => {
+      if (!raws[d.date]) { await loadVideo(d); toast("视频好了，再点一次"); return; }
+      try { await navigator.share({files: [new File([raws[d.date]], `${d.date}_${d.game}.mp4`, {type: "video/mp4"})]}); } catch (e) {}
+    };
+  }
+  $$("[data-copy]").forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText($("#" + b.dataset.copy).textContent); b.textContent = "已复制"; } catch (e) { b.textContent = "长按复制"; }
+    setTimeout(() => b.textContent = "复制", 1500);
+  });
+  $$("[data-post]").forEach(b => b.onclick = () => postedSheet(d, b.dataset.post));
+  $$("[data-unpost]").forEach(b => b.onclick = () => sendPosted(d, b.dataset.unpost, null));
+  $$("[data-shot]").forEach(b => b.onclick = () => pickShots(d, b.dataset.shot));
+}
+function head() {
+  return `<header><h1>发片清单</h1>${localStorage.getItem("ds-owner") ? `<button class="hbtn" id="olinkbtn">给帮手的链接</button>` : ""}<button class="hbtn" id="reload">刷新</button></header>
+    <p class="muted small" style="margin:-6px 0 8px">号主审过的片子。发完点「发了」，再传一张后台截图。</p>`;
+}
+function wireHead() {
+  $("#reload").onclick = () => { toast("刷新中…", 1200); load(); };
+  $("#olinkbtn") && ($("#olinkbtn").onclick = () => { const s = sheet(ownerBox(token) + `<div class="row"><button class="btn big" data-x>关闭</button></div>`); wireOwner(); });
+}
+function plat(d, p) {
+  const x = d.posts[p], done = d.posted[p], n = d.shots[p] || 0;
+  const box = (id, label, val) => `<div class="field"><div class="lbl">${label}<button class="btn sm" data-copy="${id}">复制</button></div><div class="box" id="${id}">${esc(val)}</div></div>`;
+  const fields = (x.title ? box(`t_${p}`, "标题", x.title) : "") + box(`c_${p}`, p === "bilibili" ? "简介" : "文案", x.text) +
+    (x.tags?.length ? box(`g_${p}`, "标签", x.tags.join(" ")) : "") + (d.tips?.[p] ? `<div class="tip">${esc(d.tips[p])}</div>` : "");
+  return `<div class="plat ${done ? "done" : ""}">
+    <div class="ph"><b>${PLAT[p]}</b>${done ? `<span class="pill ok">已发 ✓</span>` : `<span class="pill p">待发</span>`}</div>
+    ${done?.link ? `<div class="link"><a href="${esc(done.link)}" target="_blank" rel="noopener">${esc(done.link)}</a></div>` : ""}
+    ${done ? `<details style="margin-top:6px"><summary class="small muted">再看文案</summary>${fields}</details>` : fields}
+    <div class="acts">${done ? `<button class="btn sm" data-unpost="${p}">撤销「发了」</button>` : `<button class="btn go" data-post="${p}">发了</button>`}
+      <button class="btn ${done && !n ? "primary" : ""}" data-shot="${p}">传后台截图</button>${n ? `<span class="n">已传 ${n} 张</span>` : ""}</div>
+  </div>`;
+}
+function save(url, name) { const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+async function loadVideo(d) {
+  const k = d.date, p = $("#player");
+  if (!blobs[k]) {
+    p.innerHTML = `加载视频… <div class="prog" style="width:0"></div>`;
+    try { const b = await gh(`days/${k}/video.mp4?ref=main`, {progress: f => { const x = $(".prog", p); x && (x.style.width = (f * 100) + "%"); }});
+          raws[k] = new Blob([b], {type: "video/mp4"}); blobs[k] = URL.createObjectURL(raws[k]); }
+    catch (e) { if ($("#player")) $("#player").textContent = "视频加载失败，点右上角「刷新」再试"; return; }
+  }
+  if (cur !== k || !$("#player")) return;
+  $("#player").innerHTML = `<video src="${blobs[k]}" controls playsinline preload="metadata"></video>`;
+}
+function sheet(html) {
+  const s = document.createElement("div"); s.className = "sheet"; s.innerHTML = `<div class="card">${html}</div>`;
+  document.body.appendChild(s);
+  s.onclick = e => { if (e.target === s || e.target.hasAttribute("data-x")) s.remove(); };
+  return s;
+}
+function postedSheet(d, p) {
+  const s = sheet(`<h3>${PLAT[p]} 发了</h3><p class="muted small">贴上这条的链接（可选）：在 App 里点「分享 → 复制链接」。</p>
+    <input type="url" id="plink" placeholder="https://..." autocomplete="off"><div class="row"><button class="btn primary big" id="pok">确定</button><button class="btn" data-x>取消</button></div>`);
+  $("#pok").onclick = () => { const link = ($("#plink").value.match(/https?:\/\/\S+/) || [""])[0]; s.remove(); sendPosted(d, p, link); };
+}
+async function sendPosted(d, p, link) {
+  const m = {action: link === null ? "unpost" : "posted", link: link || "", t: localISO()};
+  try { await put(`inbox/${d.date}/${Date.now()}-${p}.json`, b64text(JSON.stringify(m))); } catch (e) { return toast(e.message === "token" ? "链接失效了，找号主要一条新链接。" : "没记上（" + e.message + "），再试一次"); }
+  const k = `${d.date}/${p}`; pend[k] = {...(pend[k] || {}), posted: link === null ? null : {t: m.t, link: m.link}, t: Date.now()};
+  toast(link === null ? "撤销了。" : "记下了，号主那边一两分钟内会看到。记得传一张后台截图。", 3500); draw();
+}
+function pickShots(d, p) {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.multiple = true;
+  inp.onchange = async () => {
+    const files = [...inp.files]; if (!files.length) return;
+    let ok = 0;
+    for (const [i, f] of files.entries()) {
+      toast(`上传中 ${i + 1}/${files.length}…`, 60e3);
+      try { await put(`inbox/${d.date}/${Date.now()}-${p}.jpg`, await shrink(f)); ok++; }
+      catch (e) { toast(e.message === "token" ? "链接失效了，找号主要一条新链接。" : `第 ${i + 1} 张没传上（${e.message}）`, 4000); break; }
+    }
+    if (ok) { const k = `${d.date}/${p}`, x = pend[k] || {};
+      pend[k] = {...x, shots: (x.shots || 0) + ok, base: x.shots ? x.base : (days.find(y => y.date === d.date)?.shots?.[p] || 0), t: Date.now()};
+      toast(`传好了 ${ok} 张。`); draw(); }
+  };
+  inp.click();
+}
+async function shrink(file) {   // screenshots → JPEG, long side at most 2200 px (text stays readable, ~0.5 MB)
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("读不了这张图")); i.src = URL.createObjectURL(file); });
+  const k = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+  c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.85).split(",")[1];
+}
+
+function boot() {
+  token = (location.hash.match(/[#&]k=([\w-]+)/) || [])[1] || localStorage.getItem("ds-token") || "";
+  if (!token) return setup();
+  $("#app").innerHTML = `<header><h1>发片清单</h1></header><div class="card empty">加载中…</div>`;
+  load();
+  clearInterval(loadT); loadT = setInterval(() => !document.hidden && !$(".sheet") && load(), 90e3);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && token && !$(".sheet")) load(); });
+boot();
+</script>
+</body>
+</html>

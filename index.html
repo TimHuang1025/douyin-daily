@@ -136,6 +136,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .ctxchip{flex-basis:100%;font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:2px;padding-left:4px}
 .ctxchip button{border:0;background:none;color:var(--sub);font:inherit;font-size:14px;cursor:pointer;padding:0 6px;min-height:28px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.shots{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.shot{width:64px;height:110px;border:1px solid var(--line);border-radius:8px;background:#eee center/cover no-repeat;cursor:pointer;padding:0;color:var(--sub)}
 .chip{border:1px solid var(--line);background:#fbfaf8;border-radius:99px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink);text-align:left}
 </style>
 </head>
@@ -299,7 +301,7 @@ async function openDay(date, want) {
 }
 const made = () => LANGS.map(([k]) => k).filter(k => k === "zh" || meta.intl?.[k]);
 const RL = k => review.langs[k] || {state: "pending", version: 1, history: [], posted: {}};
-function firstTodo() { return made().find(k => RL(k).state !== "approved") || "zh"; }
+function firstTodo() { return made().find(k => k !== "es" && RL(k).state !== "approved") || "zh"; }   // 西语跟着英文（12-08）
 
 function drawDay() {
   history.replaceState(null, "", `#${cur}/${lang}`);
@@ -371,14 +373,15 @@ function drawReview() {
   if (s === "pending") top = `
     <h3>${L.version > 1 ? `第 ${L.version} 版（按你的意见改过）可以发吗？` : "这一版可以发吗？"}</h3>
     ${L.version > 1 && lastMac?.note ? `<p class="muted small" style="margin:0">Mac：${esc(lastMac.note)}</p>` : ""}
+    ${lang === "es" ? `<p class="muted small" style="margin:0">西语不用单独审：English 通过时会跟着自动通过。</p>` : ""}
     <div class="row"><button class="btn go big" id="ok">✓ 通过</button><button class="btn big" id="fix">✎ 要改</button></div>`;
   if (s === "approved") top = `<div class="state ok"><b>✓ 已通过</b> <button class="btn sm" id="undo" style="float:right">撤销</button><div class="small">${autoLine(L)}</div></div>`;
   if (s === "revising") top = `<div class="state w"><span class="spin"></span><b>Mac 正在照你的意见改</b><div class="small">一般 5–15 分钟。改好会推送通知，这里也会自己换成新的一版。</div>${last ? `<q>${esc(last.note)}</q>` : ""}</div>`;
   if (s === "error") top = `<div class="state e"><b>没改成</b>${lastMac?.note ? `<q>${esc(lastMac.note)}</q>` : ""}</div>
     <div class="row"><button class="btn big" id="fix">再说一次</button><button class="btn go big" id="ok">就用这一版</button></div>`;
-  const hist = (L.history || []).filter(h => ["approve", "revise", "revised", "error", "reopen"].includes(h.action));
+  const hist = (L.history || []).filter(h => ["approve", "revise", "revised", "error", "reopen", "kept"].includes(h.action));
   $("#review").innerHTML = top + `<div id="fixform"></div>` + (hist.length ? `<details style="margin-top:10px"><summary class="sumh small">来回记录（${hist.length}）</summary><ul class="hist">${hist.map(h =>
-    `<li>${hm(h.t)} <b>${h.who === "mac" ? "Mac" : "你"}</b>：${{approve: "通过", revise: "要改" + (h.all ? "（四个语言）" : ""), revised: `改好了，第 ${h.version} 版`, error: "没改成", reopen: "撤销通过"}[h.action]}${h.note ? `「${esc(h.note)}」` : ""}</li>`).join("")}</ul></details>` : "");
+    `<li>${hm(h.t)} <b>${h.who === "mac" ? "Mac" : "你"}</b>：${{approve: h.auto ? "跟着 English 通过" : "通过", revise: "要改" + (h.all ? "（四个语言）" : ""), revised: `改好了，第 ${h.version} 版`, error: "没改成", reopen: "撤销通过", kept: "这一版没动，照它改其他语言"}[h.action]}${h.note ? `「${esc(h.note)}」` : ""}</li>`).join("")}</ul></details>` : "");
   $("#ok") && ($("#ok").onclick = () => sendReview({action: "approve"}, "approved", "已通过。"));
   $("#undo") && ($("#undo").onclick = () => sendReview({action: "reopen"}, "pending", "撤销了。"));
   $("#fix") && ($("#fix").onclick = fixForm);
@@ -402,7 +405,8 @@ async function sendReview(msg, newState, done, all = false) {
   const m = {lang, ...msg, t: localISO()};
   try { await putInbox(`inbox/${cur}/review/${Date.now()}-${m.lang}.json`, m); }
   catch (e) { toast("没发出去（" + e.message + "），再试一次"); $$("#review button").forEach(b => b.disabled = false); return; }
-  for (const k of all ? made() : [lang]) {   // show it right away; the Mac's copy replaces this within a minute or two
+  const follow = lang === "en" && msg.action === "approve" && made().includes("es") && RL("es").state === "pending";   // 西语跟着英文
+  for (const k of all ? made() : follow ? ["en", "es"] : [lang]) {   // show it right away; the Mac's copy replaces this within a minute or two
     const L = review.langs[k] = RL(k); L.state = newState;
     L.history = [...(L.history || []), {t: m.t, who: "you", action: msg.action, note: msg.note, all, version: L.version}];
     const d = days.find(x => x.date === cur); d && ((d.review ||= {})[k] = newState);
@@ -457,7 +461,7 @@ function drawPublish() {
   $("#publish").innerHTML = `<h3>发布 · ${LNAME[lang]}</h3>
     ${L.state !== "approved" ? `<div class="banner">${lang === "zh" ? "抖音、B站、快手你来发。可以先看文案，通过了再发。" : (lang === "en" ? "TikTok 你发；其他的" : "") + "点了「通过」以后，Mac 会在观众的晚上自己发。"}</div>` : ""}
     ${PLATS[lang].filter(p => P[p]).map(p => { const x = P[p], done = posted[p], a = auto[p] || {};
-      const head = done ? `<span class="pill ok">${done.by === "mac" ? "Mac 发了" : "已发"} ✓</span>${done.by === "mac" ? "" : `<button class="btn sm" data-unpost="${p}">撤销</button>`}`
+      const head = done ? `<span class="pill ok">${{mac: "Mac 发了", helper: "帮手发了"}[done.by] || "已发"} ✓</span>${done.by === "mac" ? "" : `<button class="btn sm" data-unpost="${p}">撤销</button>`}`
         : a.state === "queued" ? `<span class="pill w">⏱ ${when(a.at)} 自动发</span>`
         : a.state === "posting" ? `<span class="pill w">正在发…</span>`
         : a.state === "failed" ? `<span class="pill e">没发出去</span><button class="btn sm primary" data-post="${p}">我发好了</button>`
@@ -467,13 +471,25 @@ function drawPublish() {
         : a.state === "failed" ? `<div class="tip" style="color:var(--red)">${esc(a.error || "")}</div>` + fields(p, x)
         : YOURS.has(p) || a.state === "manual" || !(meta.auto?.[lang] || []).includes(p) ? fields(p, x)
         : `<details style="margin-top:6px"><summary class="small muted">看文案 ▸</summary>${fields(p, x)}</details>`;
-      return `<div class="plat ${done ? "done" : ""}"><div class="ph"><b>${PLAT[p]}</b>${head}</div>${body}</div>`; }).join("")}`;
+      const sh = (L.shots || {})[p] || [];
+      return `<div class="plat ${done ? "done" : ""}"><div class="ph"><b>${PLAT[p]}</b>${head}</div>${body}${sh.length ? `<div class="small muted" style="margin-top:8px">帮手传的后台截图（${sh.length}）</div><div class="shots">${sh.map(x => `<button class="shot" data-shot="${esc(x.f)}" title="${esc(hm(x.t))}"></button>`).join("")}</div>` : ""}</div>`; }).join("")}
+    ${lang === "zh" ? `<p class="muted small" style="margin:12px 0 0">找人帮你发？<a href="share.html#owner" style="color:inherit">给帮手的链接 ›</a> 他只看得到你通过了的简体片子，能点「发了」、传后台截图。</p>` : ""}`;
+  loadShots();
   $$("[data-copy]").forEach(b => b.onclick = async () => {
     try { await navigator.clipboard.writeText($("#" + b.dataset.copy).textContent); b.textContent = "已复制"; } catch (e) { b.textContent = "长按复制"; }
     setTimeout(() => b.textContent = "复制", 1500);
   });
   $$("[data-post]").forEach(b => b.onclick = () => postedSheet(b.dataset.post));
   $$("[data-unpost]").forEach(b => b.onclick = () => sendPosted(b.dataset.unpost, null));
+}
+const shotURL = {};
+async function loadShots() {   // the helper's backend screenshots (share.py → days/<date>/shots/)
+  for (const b of $$(".shot")) {
+    const f = b.dataset.shot, k = `${cur}/${f}`;
+    b.onclick = () => shotURL[k] && (() => { const s = document.createElement("div"); s.className = "sheet"; s.innerHTML = `<div class="card" style="max-height:92vh;overflow:auto"><img src="${shotURL[k]}" style="width:100%;border-radius:10px;display:block"><div class="row"><button class="btn big">关闭</button></div></div>`; document.body.appendChild(s); s.onclick = () => s.remove(); })();
+    if (!shotURL[k]) { try { shotURL[k] = URL.createObjectURL(await gh(`days/${cur}/shots/${encodeURIComponent(f)}?ref=main`, {progress: () => {}})); } catch (e) { b.textContent = "?"; continue; } }
+    b.style.backgroundImage = `url(${shotURL[k]})`;
+  }
 }
 function postedSheet(p) {
   const s = document.createElement("div"); s.className = "sheet";
