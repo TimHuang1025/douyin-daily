@@ -125,6 +125,7 @@ const LANGS = [["zh", "简体", "抖音 B站 快手"], ["tw", "繁體", "YT TikT
 const LNAME = Object.fromEntries(LANGS.map(([k, n]) => [k, n]));
 const PLAT = {douyin: "抖音", bilibili: "B站", kuaishou: "快手", youtube: "YouTube Shorts", tiktok: "TikTok", instagram: "Instagram Reels"};
 const PLATS = {zh: ["douyin", "bilibili", "kuaishou"], tw: ["youtube", "tiktok", "instagram"], en: ["youtube", "tiktok", "instagram"], es: ["youtube", "tiktok", "instagram"]};
+const YOURS = new Set(["douyin", "bilibili", "kuaishou"]);   // 用户 12-08：抖音、B站、快手他自己发；其他的 Mac 发
 const RS = {pending: ["待审", "p"], approved: ["已通过", "ok"], revising: ["改片中", "w"], error: ["没改成", "e"]};
 const STAGE = {ai: "AI 配音", working: "正在换你的声音…", missing: "有几句没听到", mine: "你的配音", error: "换声音出错"};
 const TIPS0 = {douyin: "发布页「自主声明」勾「内容由AI生成」（换成你自己的配音就不用勾）。", bilibili: "类型选「自制」，分区「游戏 → 单机游戏」；「创作声明」选「含AI生成内容」。",
@@ -379,7 +380,7 @@ async function sendReview(msg, newState, done, all = false) {
 }
 // Something the Mac still has to do: a re-edit, the schedule after 通过, or a post that is going out now
 const waiting = rv => made().some(k => { const L = rv.langs[k] || {}, a = Object.values(L.auto || {});
-  return L.state === "revising" || (L.state === "approved" && !a.length) || a.some(v => v.state === "posting"); });
+  return L.state === "revising" || (k !== "zh" && L.state === "approved" && !a.length) || a.some(v => v.state === "posting"); });
 function watchRevisions() {   // while the Mac is busy with this day, check every 20 s and redraw when its state changes
   clearInterval(revT);
   if (!waiting(review)) return;
@@ -410,7 +411,7 @@ const when = t => { const d = new Date(t); return `${d.getMonth() + 1}月${d.get
 function autoLine(L) {
   const a = L.auto || {}, q = Object.entries(a).filter(([, v]) => ["queued", "posting"].includes(v.state)), m = Object.entries(a).filter(([, v]) => ["manual", "failed"].includes(v.state));
   const parts = [];
-  if (lang === "zh") parts.push("抖音你发");
+  if (lang === "zh") return "抖音、B站、快手你来发，照下面的清单。";
   if (q.length) parts.push(`${q.map(([p]) => PLAT[p]).join("、")} 在 ${when(q[0][1].at)} 自动发`);
   if (m.length) parts.push(`${m.map(([p]) => PLAT[p]).join("、")} 还没接上，要你自己发`);
   if (!Object.keys(a).length) parts.push("其他平台 Mac 一两分钟内排好时间");
@@ -422,17 +423,17 @@ function drawPublish() {
   const fields = (p, x) => (x.title ? box(`t_${p}`, "标题", x.title) : "") + box(`c_${p}`, p === "bilibili" ? "简介" : "文案", x.text) +
     (x.tags?.length ? box(`g_${p}`, "标签", x.tags.join(" ")) : "") + `<div class="tip">${esc(tips[p] || "")}${lang === "zh" && p === "douyin" && vkey() === "mine" ? "（这版是你自己的声音，不用勾）" : ""}</div>`;
   $("#publish").innerHTML = `<h3>发布 · ${LNAME[lang]}</h3>
-    ${L.state !== "approved" ? `<div class="banner">${lang === "zh" ? "抖音你发；" : ""}其他平台点了「通过」以后，Mac 会在观众的晚上自己发。</div>` : ""}
+    ${L.state !== "approved" ? `<div class="banner">${lang === "zh" ? "抖音、B站、快手你来发。可以先看文案，通过了再发。" : "点了「通过」以后，Mac 会在观众的晚上自己发。"}</div>` : ""}
     ${PLATS[lang].filter(p => P[p]).map(p => { const x = P[p], done = posted[p], a = auto[p] || {};
       const head = done ? `<span class="pill ok">${done.by === "mac" ? "Mac 发了" : "已发"} ✓</span>${done.by === "mac" ? "" : `<button class="btn sm" data-unpost="${p}">撤销</button>`}`
         : a.state === "queued" ? `<span class="pill w">⏱ ${when(a.at)} 自动发</span>`
         : a.state === "posting" ? `<span class="pill w">正在发…</span>`
         : a.state === "failed" ? `<span class="pill e">没发出去</span><button class="btn sm primary" data-post="${p}">我发好了</button>`
-        : p === "douyin" || a.state === "manual" ? `<span class="pill p">${p === "douyin" ? "你发" : "要你自己发"}</span><button class="btn sm primary" data-post="${p}">发好了</button>`
-        : `<span class="pill">通过后自动发</span>`;
+        : YOURS.has(p) || a.state === "manual" ? `<span class="pill p">${YOURS.has(p) ? "你发" : "要你自己发"}</span><button class="btn sm primary" data-post="${p}">发好了</button>`
+        : (meta.auto?.[lang] || []).includes(p) ? `<span class="pill">通过后自动发</span>` : `<span class="pill p">还没接上，要你自己发</span>`;
       const body = done ? (done.link ? `<div class="small muted" style="margin-top:4px;word-break:break-all"><a href="${esc(done.link)}" target="_blank" rel="noopener">${esc(done.link)}</a></div>` : "")
         : a.state === "failed" ? `<div class="tip" style="color:var(--red)">${esc(a.error || "")}</div>` + fields(p, x)
-        : p === "douyin" || a.state === "manual" ? fields(p, x)
+        : YOURS.has(p) || a.state === "manual" || !(meta.auto?.[lang] || []).includes(p) ? fields(p, x)
         : `<details style="margin-top:6px"><summary class="small muted">看文案 ▸</summary>${fields(p, x)}</details>`;
       return `<div class="plat ${done ? "done" : ""}"><div class="ph"><b>${PLAT[p]}</b>${head}</div>${body}</div>`; }).join("")}`;
   $$("[data-copy]").forEach(b => b.onclick = async () => {
