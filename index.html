@@ -340,7 +340,7 @@ function drawReview() {
     <h3>${L.version > 1 ? `第 ${L.version} 版（按你的意见改过）可以发吗？` : "这一版可以发吗？"}</h3>
     ${L.version > 1 && lastMac?.note ? `<p class="muted small" style="margin:0">Mac：${esc(lastMac.note)}</p>` : ""}
     <div class="row"><button class="btn go big" id="ok">✓ 通过</button><button class="btn big" id="fix">✎ 要改</button></div>`;
-  if (s === "approved") top = `<div class="state ok"><b>✓ 已通过，可以发了</b> <button class="btn sm" id="undo" style="float:right">撤销</button><div class="small">照下面的清单一个个发。</div></div>`;
+  if (s === "approved") top = `<div class="state ok"><b>✓ 已通过</b> <button class="btn sm" id="undo" style="float:right">撤销</button><div class="small">${autoLine(L)}</div></div>`;
   if (s === "revising") top = `<div class="state w"><span class="spin"></span><b>Mac 正在照你的意见改</b><div class="small">一般 5–15 分钟。改好会推送通知，这里也会自己换成新的一版。</div>${last ? `<q>${esc(last.note)}</q>` : ""}</div>`;
   if (s === "error") top = `<div class="state e"><b>没改成</b>${lastMac?.note ? `<q>${esc(lastMac.note)}</q>` : ""}</div>
     <div class="row"><button class="btn big" id="fix">再说一次</button><button class="btn go big" id="ok">就用这一版</button></div>`;
@@ -377,20 +377,25 @@ async function sendReview(msg, newState, done, all = false) {
   }
   toast(done); shell(); drawDay(); watchRevisions();
 }
-function watchRevisions() {   // while something is being re-edited, check every 20 s and swap in the new version when it lands
+// Something the Mac still has to do: a re-edit, the schedule after 通过, or a post that is going out now
+const waiting = rv => made().some(k => { const L = rv.langs[k] || {}, a = Object.values(L.auto || {});
+  return L.state === "revising" || (L.state === "approved" && !a.length) || a.some(v => v.state === "posting"); });
+function watchRevisions() {   // while the Mac is busy with this day, check every 20 s and redraw when its state changes
   clearInterval(revT);
-  if (!made().some(k => RL(k).state === "revising")) return;
+  if (!waiting(review)) return;
+  const since = Date.now();
   revT = setInterval(async () => {
+    if (Date.now() - since > 40 * 60e3) return clearInterval(revT);
     const r = await tryJSON(`days/${cur}/review.json`, null); if (!r) return;
-    const changed = made().filter(k => (r.langs[k]?.version || 1) !== RL(k).version || (r.langs[k]?.state !== RL(k).state && RL(k).state === "revising"));
-    if (!changed.length) return;
-    const busy = made().some(k => r.langs[k]?.state === "revising");
-    if (changed.some(k => r.langs[k]?.state !== "revising")) {
-      review = r; meta = await tryJSON(`days/${cur}/meta.json`, meta);
-      const d = days.find(x => x.date === cur); d && (d.review = Object.fromEntries(Object.entries(r.langs).map(([k, v]) => [k, v.state])));
-      shell(); drawDay(); toast("新的一版来了。");
-      if (!busy) clearInterval(revT);
-    }
+    if (JSON.stringify(r) === JSON.stringify(review)) return;
+    if (made().some(k => (RL(k).history || []).length > (r.langs[k]?.history || []).length)) return;   // the Mac has not picked up what we just sent
+    const newVer = made().some(k => (r.langs[k]?.version || 1) !== RL(k).version);
+    review = r;
+    if (newVer) meta = await tryJSON(`days/${cur}/meta.json`, meta);
+    const d = days.find(x => x.date === cur); d && (d.review = Object.fromEntries(Object.entries(r.langs).map(([k, v]) => [k, v.state])));
+    shell(); drawDay();
+    if (newVer) toast("新的一版来了。");
+    if (!waiting(r)) clearInterval(revT);
   }, 20000);
 }
 
@@ -400,18 +405,36 @@ function postsFor(k) {
   const x = meta.intl[k];
   return x.posts || {youtube: {title: x.title, text: x.caption}, instagram: {text: x.ig}};
 }
+// 自动发布（post.py）：抖音你发，其他平台 Mac 在观众的晚上自己发；还没接上的平台标「要你自己发」
+const when = t => { const d = new Date(t); return `${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+function autoLine(L) {
+  const a = L.auto || {}, q = Object.entries(a).filter(([, v]) => ["queued", "posting"].includes(v.state)), m = Object.entries(a).filter(([, v]) => ["manual", "failed"].includes(v.state));
+  const parts = [];
+  if (lang === "zh") parts.push("抖音你发");
+  if (q.length) parts.push(`${q.map(([p]) => PLAT[p]).join("、")} 在 ${when(q[0][1].at)} 自动发`);
+  if (m.length) parts.push(`${m.map(([p]) => PLAT[p]).join("、")} 还没接上，要你自己发`);
+  if (!Object.keys(a).length) parts.push("其他平台 Mac 一两分钟内排好时间");
+  return parts.join("；") + "。";
+}
 function drawPublish() {
-  const L = RL(lang), P = postsFor(lang), tips = meta.tips || TIPS0, posted = L.posted || {};
+  const L = RL(lang), P = postsFor(lang), tips = meta.tips || TIPS0, posted = L.posted || {}, auto = L.auto || {};
   const box = (id, label, val) => `<div class="field"><div class="lbl">${label}<button class="btn sm" data-copy="${id}">复制</button></div><div class="box" id="${id}">${esc(val)}</div></div>`;
-  $("#publish").innerHTML = `<h3>发布清单 · ${LNAME[lang]}</h3>
-    ${L.state !== "approved" ? `<div class="banner">还没通过。可以先看文案，通过了再发。</div>` : ""}
-    ${PLATS[lang].filter(p => P[p]).map(p => { const x = P[p], done = posted[p];
-      return `<div class="plat ${done ? "done" : ""}"><div class="ph"><b>${PLAT[p]}</b>${done
-        ? `<span class="pill ok">已发 ✓</span><button class="btn sm" data-unpost="${p}">撤销</button>`
-        : `<button class="btn sm primary" data-post="${p}">发好了</button>`}</div>
-        ${done?.link ? `<div class="small muted" style="margin-top:4px;word-break:break-all">链接：${esc(done.link)}</div>` : ""}
-        ${done ? "" : (x.title ? box(`t_${p}`, "标题", x.title) : "") + box(`c_${p}`, p === "bilibili" ? "简介" : "文案", x.text) +
-          (x.tags?.length ? box(`g_${p}`, "标签", x.tags.join(" ")) : "") + `<div class="tip">${esc(tips[p] || "")}${lang === "zh" && p === "douyin" && vkey() === "mine" ? "（这版是你自己的声音，不用勾）" : ""}</div>`}</div>`; }).join("")}`;
+  const fields = (p, x) => (x.title ? box(`t_${p}`, "标题", x.title) : "") + box(`c_${p}`, p === "bilibili" ? "简介" : "文案", x.text) +
+    (x.tags?.length ? box(`g_${p}`, "标签", x.tags.join(" ")) : "") + `<div class="tip">${esc(tips[p] || "")}${lang === "zh" && p === "douyin" && vkey() === "mine" ? "（这版是你自己的声音，不用勾）" : ""}</div>`;
+  $("#publish").innerHTML = `<h3>发布 · ${LNAME[lang]}</h3>
+    ${L.state !== "approved" ? `<div class="banner">${lang === "zh" ? "抖音你发；" : ""}其他平台点了「通过」以后，Mac 会在观众的晚上自己发。</div>` : ""}
+    ${PLATS[lang].filter(p => P[p]).map(p => { const x = P[p], done = posted[p], a = auto[p] || {};
+      const head = done ? `<span class="pill ok">${done.by === "mac" ? "Mac 发了" : "已发"} ✓</span>${done.by === "mac" ? "" : `<button class="btn sm" data-unpost="${p}">撤销</button>`}`
+        : a.state === "queued" ? `<span class="pill w">⏱ ${when(a.at)} 自动发</span>`
+        : a.state === "posting" ? `<span class="pill w">正在发…</span>`
+        : a.state === "failed" ? `<span class="pill e">没发出去</span><button class="btn sm primary" data-post="${p}">我发好了</button>`
+        : p === "douyin" || a.state === "manual" ? `<span class="pill p">${p === "douyin" ? "你发" : "要你自己发"}</span><button class="btn sm primary" data-post="${p}">发好了</button>`
+        : `<span class="pill">通过后自动发</span>`;
+      const body = done ? (done.link ? `<div class="small muted" style="margin-top:4px;word-break:break-all"><a href="${esc(done.link)}" target="_blank" rel="noopener">${esc(done.link)}</a></div>` : "")
+        : a.state === "failed" ? `<div class="tip" style="color:var(--red)">${esc(a.error || "")}</div>` + fields(p, x)
+        : p === "douyin" || a.state === "manual" ? fields(p, x)
+        : `<details style="margin-top:6px"><summary class="small muted">看文案 ▸</summary>${fields(p, x)}</details>`;
+      return `<div class="plat ${done ? "done" : ""}"><div class="ph"><b>${PLAT[p]}</b>${head}</div>${body}</div>`; }).join("")}`;
   $$("[data-copy]").forEach(b => b.onclick = async () => {
     try { await navigator.clipboard.writeText($("#" + b.dataset.copy).textContent); b.textContent = "已复制"; } catch (e) { b.textContent = "长按复制"; }
     setTimeout(() => b.textContent = "复制", 1500);
