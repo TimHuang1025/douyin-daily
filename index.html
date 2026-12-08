@@ -19,10 +19,11 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}
 .wrap{max-width:1120px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 14px 120px}
 header{display:flex;align-items:center;gap:6px;margin:4px 0 12px}
-header h1{font-size:21px;margin:0 auto 0 0;letter-spacing:.5px}
+header h1{font-size:21px;margin:0 auto 0 0;letter-spacing:.5px;white-space:nowrap}
 .hbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;font:inherit;font-size:13px;padding:6px 11px;cursor:pointer;text-decoration:none;white-space:nowrap}
 .hbtn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .hbtn.plain{border:0;background:none;color:var(--sub)}
+@media(max-width:400px){header{gap:5px}.hbtn{padding:6px 8px}.hbtn.plain{padding:6px 2px}}
 .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;margin:0 -14px;padding-inline:14px}
 .days::-webkit-scrollbar{display:none}
 .day{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:7px 11px;cursor:pointer;text-align:left;font:inherit;color:inherit;max-width:190px}
@@ -112,6 +113,30 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.kpi span{font-size:12px;color:var(--sub)}
 .oneline{font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .oneline.bad{border-color:#f3c98b;background:#fffaf0}
+.hbtn .badge{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:4px;vertical-align:2px}
+.chatwrap{max-width:760px;margin:0 auto}
+.thread{display:flex;flex-direction:column;gap:10px;padding:2px 0 calc(24px + env(safe-area-inset-bottom))}
+.bub{max-width:86%;padding:9px 13px;border-radius:18px;font-size:15.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.bub.me{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:6px}
+.bub.claude{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.bub a{color:inherit;text-decoration:underline;word-break:break-all}
+.bub code{background:rgba(0,0,0,.06)}.bub.me code{background:rgba(255,255,255,.16)}
+.bub .tm{display:block;font-size:11.5px;color:var(--sub);margin-top:3px;text-align:right}
+.bub.me .tm{color:#b9b9c2}
+.bub .ctx{display:block;font-size:12px;color:#b9b9c2;margin-bottom:2px}
+.bub.wait{opacity:.75}
+.dayline{align-self:center;font-size:12px;color:var(--sub);margin-top:6px}
+.typing{align-self:flex-start;color:var(--sub);font-size:14px;display:flex;align-items:center;gap:8px;padding:4px 2px}
+.typing i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--sub);animation:p 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+.composer{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(246,245,242,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
+.composer .in{max-width:760px;margin:0 auto;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.composer textarea{flex:1;min-height:44px;max-height:38vh;resize:none;padding:10px 13px;border-radius:22px;background:#fff;line-height:1.4}
+.composer .btn{min-height:44px;border-radius:22px;padding:9px 16px}
+.ctxchip{flex-basis:100%;font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:2px;padding-left:4px}
+.ctxchip button{border:0;background:none;color:var(--sub);font:inherit;font-size:14px;cursor:pointer;padding:0 6px;min-height:28px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.chip{border:1px solid var(--line);background:#fbfaf8;border-radius:99px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink);text-align:left}
 </style>
 </head>
 <body>
@@ -142,6 +167,7 @@ const localISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e
 let token = localStorage.getItem("dd-token") || "";
 let days = [], cur = null, lang = "zh", meta = null, status = null, review = null, which = null;
 let blobs = {}, raws = {}, pollT = null, revT = null;
+let chat = null, chatT = null, ctxDay = null, ctxLang = null, ctxOn = true;
 
 function closeSheets() { for (const s of $$(".sheet")) s.parentNode.removeChild(s); }
 function toast(t, ms = 2600) { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), ms); }
@@ -228,10 +254,12 @@ async function boot() {
   try { days = await getJSON("days.json"); }
   catch (e) { return setup(e.message === "token" ? "这把钥匙打不开仓库，检查第 3、4 步后重新生成一把。" : "连不上 GitHub（" + e.message + "），稍后刷新。"); }
   route();
+  if (location.hash !== "#chat") loadChat().then(chatBadge).catch(() => {});
 }
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h === "data") return openData();
+  if (h === "chat") return openChat();
   const [d, l] = h.split("/");
   if (!days.length) { shell(); $("#main").innerHTML = `<p class="muted">还没有片子。</p>`; return; }
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
@@ -244,7 +272,7 @@ navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.open) { 
 function shell(view = "day") {
   $("#app").innerHTML = `
   <header><h1>日更审片</h1><button class="hbtn" id="bell">🔕 开通知</button>
-    <a class="hbtn ${view === "data" ? "on" : ""}" href="#data">数据</a><button class="hbtn plain" id="gear">换钥匙</button></header>
+    <a class="hbtn ${view === "chat" ? "on" : ""}" id="chatbtn" href="#chat">对话</a><a class="hbtn ${view === "data" ? "on" : ""}" href="#data">数据</a><button class="hbtn plain" id="gear">换钥匙</button></header>
   <nav class="days" id="days"></nav>
   <main id="main"></main>`;
   $("#gear").onclick = () => { localStorage.removeItem("dd-token"); token = ""; setup(); };
@@ -252,12 +280,12 @@ function shell(view = "day") {
      <b>${+d.date.slice(5, 7)}月${+d.date.slice(8)}日 · ${esc(d.game)}</b>
      <span class="dots">${LANGS.map(([k]) => d.review?.[k] ? `<i class="${RS[d.review[k]]?.[1] || "p"}" title="${LNAME[k]}"></i>` : "").join("")}</span></button>`).join("");
   $$(".day").forEach(b => b.onclick = () => { location.hash = b.dataset.d; });
-  pushButton();
+  pushButton(); chatBadge();
 }
 
 async function openDay(date, want) {
   const same = date === cur && meta;
-  cur = date; clearInterval(pollT); clearInterval(revT);
+  cur = date; clearInterval(pollT); clearInterval(revT); clearTimeout(chatT);
   if (!same) { Object.values(blobs).forEach(u => URL.revokeObjectURL(u)); blobs = {}; raws = {}; }
   shell();
   $("#main").innerHTML = `<p class="muted">读取中…</p>`;
@@ -275,6 +303,7 @@ function firstTodo() { return made().find(k => RL(k).state !== "approved") || "z
 
 function drawDay() {
   history.replaceState(null, "", `#${cur}/${lang}`);
+  if (ctxDay !== cur || ctxLang !== lang) { ctxDay = cur; ctxLang = lang; ctxOn = true; }
   const L = RL(lang);
   $("#main").innerHTML = `
     ${meta.note ? `<details class="note"><summary class="sumh">今天这条（Mac 写的说明）</summary>${esc(meta.note)}</details>` : ""}
@@ -543,7 +572,7 @@ function poll() {
 // ---------- 数据 ----------
 const fmt = n => n == null ? "—" : n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1) + "万" : String(n);
 async function openData() {
-  cur = null; clearInterval(pollT); clearInterval(revT);
+  cur = null; clearInterval(pollT); clearInterval(revT); clearTimeout(chatT);
   shell("data");
   $("#main").innerHTML = `<p class="muted">读取中…</p>`;
   const r = await tryJSON("reports/latest.json", null);
@@ -562,6 +591,96 @@ async function openData() {
       ${V.map(v => `<tr><td>${esc(v.date.slice(5))} ${esc(v.game)}<div class="small muted">${esc(LNAME[v.lang] || v.lang)}</div></td><td>${v.link ? `<a href="${esc(v.link)}" target="_blank" rel="noopener">${esc(PLAT[v.platform] || v.platform)}</a>` : esc(PLAT[v.platform] || v.platform)}</td>
         <td class="n">${fmt(v.views)}</td><td class="n">${fmt(v.likes)}</td><td class="n">${fmt(v.comments)}</td></tr>`).join("")}</table>
       <p class="muted small">${esc(r.sources || "")}</p></section>`;
+}
+
+// ---------- 对话 ----------
+// The page drops each message into the inbox (inbox/_chat/<ms>.json); the Mac picks it up within a minute (chat.py),
+// a Claude there answers, and the whole thread comes back as chat.json (+ a push 「Claude 回复了」).
+const CHAT_SEEN = "dd-chat-seen", CHAT_PEND = "dd-chat-pending", CHAT_DRAFT = "dd-chat-draft";
+const EX = ["今天的片子发出去了吗？", "明天的片子做好了吗？", "记一下：冬促要做史低清单"];
+const pend = () => { try { return JSON.parse(localStorage.getItem(CHAT_PEND) || "[]"); } catch (e) { return []; } };
+const setPend = a => localStorage.setItem(CHAT_PEND, JSON.stringify(a));
+const lastClaude = () => [...(chat?.messages || [])].reverse().find(m => m.who === "claude");
+const md = d => `${+d.slice(5, 7)}月${+d.slice(8, 10)}日`;
+const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`\n]+)`/g, "<code>$1</code>")
+  .replace(/https?:\/\/[^\s<"]+[^\s<".,，。、)）」』]/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+async function loadChat() { chat = await tryJSON("chat.json", {messages: [], busy: false}); return chat; }
+function chatBadge() {
+  const b = $("#chatbtn"), c = lastClaude(); if (!b) return;
+  b.innerHTML = "对话" + (c && location.hash !== "#chat" && c.id !== localStorage.getItem(CHAT_SEEN) ? `<span class="badge"></span>` : "");
+}
+async function openChat() {
+  cur = null; clearInterval(pollT); clearInterval(revT); clearTimeout(chatT);
+  shell("chat");
+  $("#main").innerHTML = `<div class="chatwrap"><div class="thread" id="thread"><p class="muted">读取中…</p></div></div>
+    <div class="composer"><div class="in"><div class="ctxchip" id="ctxchip"></div>
+      <textarea id="say" rows="1" placeholder="跟 Claude 说…" enterkeyhint="send" autocomplete="off"></textarea>
+      <button class="btn primary" id="send">发送</button></div></div>`;
+  const ta = $("#say");
+  ta.value = localStorage.getItem(CHAT_DRAFT) || "";
+  const grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, innerHeight * .38) + "px"; };
+  ta.oninput = () => { localStorage.setItem(CHAT_DRAFT, ta.value); grow(); };
+  ta.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendChat(); } };
+  $("#send").onclick = sendChat;
+  drawCtx(); grow();
+  try { await loadChat(); } catch (e) { if (e.message === "token") return setup("这把钥匙打不开仓库，重新生成一把。"); }
+  drawChat(true); chatPoll();
+}
+function drawCtx() {
+  const c = $("#ctxchip"); if (!c) return;
+  const g = ctxDay && days.find(d => d.date === ctxDay);
+  c.innerHTML = ctxDay && ctxOn ? `关于：${md(ctxDay)}${g ? `《${esc(g.game)}》` : ""} · ${LNAME[ctxLang] || ""}<button id="ctxx" aria-label="不带这一条">✕</button>` : "";
+  c.style.display = c.innerHTML ? "" : "none";
+  $("#ctxx") && ($("#ctxx").onclick = () => { ctxOn = false; drawCtx(); });
+}
+function drawChat(jump) {
+  const th = $("#thread"); if (!th) return;
+  const ms = chat?.messages || [], have = new Set(ms.map(m => m.id));
+  const p = pend().filter(m => !have.has(m.id)); setPend(p);
+  const near = innerHeight + scrollY >= document.documentElement.scrollHeight - 120;
+  let html = "", day = "";
+  if (!ms.length && !p.length) html = `<section class="card"><h3>有事直接跟 Claude 说</h3>
+    <p class="muted">Mac 一分钟内收到，交给 Claude 处理；回复显示在这里，也会推到手机。可以问片子和发布的进度、让它改片（和「要改」一样）、通过或马上发，也可以记下要做的事，等 Claude 下次在电脑前做。</p>
+    <div class="chips">${EX.map(x => `<button class="chip">${esc(x)}</button>`).join("")}</div></section>`;
+  for (const m of [...ms, ...p.map(x => ({...x, who: "me", wait: true}))]) {
+    const d = (m.t || "").slice(0, 10);
+    if (d && d !== day) { html += `<div class="dayline">${md(d)}</div>`; day = d; }
+    const late = m.wait && Date.now() - +m.id > 3 * 60e3;
+    html += `<div class="bub ${m.who === "me" ? "me" : "claude"} ${m.wait ? "wait" : ""}">${m.who === "me" && m.ctx?.day ? `<span class="ctx">${md(m.ctx.day)} · ${LNAME[m.ctx.lang] || ""}</span>` : ""}${rich(m.text)}<span class="tm">${(m.t || "").slice(11, 16)}${m.wait ? (late ? " · Mac 还没收到，可能关机或断网了" : " · 已发出，等 Mac 收") : ""}</span></div>`;
+  }
+  const last = ms[ms.length - 1];
+  if (!p.length && last?.who === "me") html += chat.busy ? `<div class="typing"><i></i><i></i><i></i>Claude 正在回…</div>` : `<div class="typing">Mac 收到了，等 Claude 回…</div>`;
+  th.innerHTML = html;
+  $$(".chip", th).forEach(b => b.onclick = () => { const ta = $("#say"); ta.value = b.textContent; ta.oninput(); ta.focus(); });
+  if (jump || near) window.scrollTo({top: document.documentElement.scrollHeight});
+  const c = lastClaude(); if (c) localStorage.setItem(CHAT_SEEN, c.id);
+}
+function chatPoll() {
+  clearTimeout(chatT);
+  const ms = chat?.messages || [], fast = pend().length || chat?.busy || ms[ms.length - 1]?.who === "me";
+  chatT = setTimeout(async () => {
+    if (location.hash !== "#chat") return;
+    try { await loadChat(); drawChat(); } catch (e) {}
+    chatPoll();
+  }, fast ? 6000 : 30000);
+}
+// iPhone keyboard: keep the input box on top of it (fixed elements stay on the layout viewport)
+if (window.visualViewport) {
+  const vv = visualViewport, lift = () => { const c = $(".composer"); if (c) c.style.bottom = Math.max(0, innerHeight - vv.height - vv.offsetTop) + "px"; };
+  vv.addEventListener("resize", lift); vv.addEventListener("scroll", lift);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && location.hash === "#chat" && token) loadChat().then(() => { drawChat(); chatPoll(); }).catch(() => {}); });
+async function sendChat() {
+  const ta = $("#say"), b = $("#send"), text = ta.value.trim();
+  if (!text || b.disabled) return;
+  const m = {id: String(Date.now()), text, t: localISO(), ctx: ctxDay && ctxOn ? {day: ctxDay, lang: ctxLang} : {}};
+  b.disabled = true; b.innerHTML = `<span class="spin"></span>发送`;
+  try { await putInbox(`inbox/_chat/${m.id}.json`, {text: m.text, t: m.t, ctx: m.ctx}); }
+  catch (e) { b.disabled = false; b.textContent = "发送"; return toast(e.message === "token" ? "这把钥匙不能写入，检查 Contents 是不是 Read and write。" : "没发出去（" + e.message + "），再点一次。", 4000); }
+  setPend([...pend(), m]);
+  ta.value = ""; localStorage.removeItem(CHAT_DRAFT); ta.oninput();
+  b.disabled = false; b.textContent = "发送";
+  drawChat(true); chatPoll();
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
