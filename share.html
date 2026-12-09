@@ -71,7 +71,7 @@ details>summary{cursor:pointer}
 // 钥匙（只能动这个仓库的 token）在链接的 #k= 里，不会发到任何服务器。Mac 上 pipeline/share.py 维护这个仓库。
 const OWNER = "TimHuang1025", REPO = "douyin-share";
 const API = `https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
-const PLAT = {douyin: "抖音", bilibili: "B站", kuaishou: "快手"}, PLATS = ["douyin", "bilibili", "kuaishou"];
+const PLAT = {douyin: "抖音", bilibili: "B站", kuaishou: "快手", xiaohongshu: "小红书"}, PLATS = ["douyin", "bilibili", "kuaishou", "xiaohongshu"];
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
@@ -199,6 +199,20 @@ function draw() {
   $$("[data-post]").forEach(b => b.onclick = () => postedSheet(d, b.dataset.post));
   $$("[data-unpost]").forEach(b => b.onclick = () => sendPosted(d, b.dataset.unpost, null));
   $$("[data-shot]").forEach(b => b.onclick = () => pickShots(d, b.dataset.shot));
+  if ($("[data-xhs]")) { xhsCover(d.date).catch(() => {}); $$("[data-xhs]").forEach(b => b.onclick = () => saveXhs(d.date, `${d.date}_${d.game}_小红书封面.jpg`)); }
+}
+// 小红书 cover: 3:4 (share.py → days/<date>/cover_xhs.jpg). Fetched as soon as the card shows, so a tap can open the share
+// sheet straight away (iOS only allows it right after the tap): 存储图像 puts it in Photos for the 小红书 app.
+const xhsBlob = {};
+function xhsCover(date) {
+  if (!xhsBlob[date]) xhsBlob[date] = gh(`days/${date}/cover_xhs.jpg?ref=main`, {progress: () => {}}).catch(e => { xhsBlob[date] = null; throw e; });
+  return xhsBlob[date];
+}
+async function saveXhs(date, name) {
+  let b; try { b = await xhsCover(date); } catch (e) { toast("封面下载失败"); return; }
+  const f = new File([b], name, {type: "image/jpeg"});
+  if (navigator.canShare?.({files: [f]})) { try { await navigator.share({files: [f]}); return; } catch (e) { if (e.name === "AbortError") return; } }
+  save(URL.createObjectURL(b), name);
 }
 function head() {
   return `<header><h1>发片清单</h1>${localStorage.getItem("ds-owner") ? `<button class="hbtn" id="olinkbtn">给帮手的链接</button>` : ""}<button class="hbtn" id="reload">刷新</button></header>
@@ -212,7 +226,7 @@ function plat(d, p) {
   const x = d.posts[p], done = d.posted[p], n = d.shots[p] || 0;
   const box = (id, label, val) => `<div class="field"><div class="lbl">${label}<button class="btn sm" data-copy="${id}">复制</button></div><div class="box" id="${id}">${esc(val)}</div></div>`;
   const fields = (x.title ? box(`t_${p}`, "标题", x.title) : "") + box(`c_${p}`, p === "bilibili" ? "简介" : "文案", x.text) +
-    (x.tags?.length ? box(`g_${p}`, "标签", x.tags.join(" ")) : "") + (d.tips?.[p] ? `<div class="tip">${esc(d.tips[p])}</div>` : "");
+    (x.tags?.length ? box(`g_${p}`, "标签", x.tags.join(" ")) : "") + (p === "xiaohongshu" ? `<div class="row" style="margin-top:8px"><button class="btn sm" data-xhs>存 3:4 封面</button></div>` : "") + (d.tips?.[p] ? `<div class="tip">${esc(d.tips[p])}</div>` : "");
   return `<div class="plat ${done ? "done" : ""}">
     <div class="ph"><b>${PLAT[p]}</b>${done ? `<span class="pill ok">已发 ✓</span>` : `<span class="pill p">待发</span>`}</div>
     ${done?.link ? `<div class="link"><a href="${esc(done.link)}" target="_blank" rel="noopener">${esc(done.link)}</a></div>` : ""}

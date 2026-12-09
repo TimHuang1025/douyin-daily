@@ -148,17 +148,17 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 const OWNER = "TimHuang1025", REPO = "douyin-daily-data";
 const API = `https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
 const VAPID = "BAceDavOo65BY3Qrir5ZMZgWJ6ezVpMIfdYGPYZ1pbmboIHUt7JguYDh9kaMTCYCce1HqcFdbta16RhZvkUJ9UA";
-const LANGS = [["zh", "简体", "抖音 B站 快手"], ["tw", "繁體", "YT TikTok IG"], ["en", "English", "YT TikTok IG"], ["es", "Español", "YT TikTok IG"]];
+const LANGS = [["zh", "简体", "抖音 B站 快手 小红书"], ["tw", "繁體", "YT TikTok IG"], ["en", "English", "YT TikTok IG"], ["es", "Español", "YT TikTok IG"]];
 const LNAME = Object.fromEntries(LANGS.map(([k, n]) => [k, n]));
-const PLAT = {douyin: "抖音", bilibili: "B站", kuaishou: "快手", youtube: "YouTube Shorts", tiktok: "TikTok", instagram: "Instagram Reels"};
-const PLATS = {zh: ["douyin", "bilibili", "kuaishou"], tw: ["youtube", "tiktok", "instagram"], en: ["youtube", "tiktok", "instagram"], es: ["youtube", "instagram"]};
-// 用户 12-08：抖音、B站、快手、英文 TikTok 他自己发；没有西语 TikTok；其他的 Mac 发
-const YOURS_BY = {zh: ["douyin", "bilibili", "kuaishou"], en: ["tiktok"]};
+const PLAT = {douyin: "抖音", bilibili: "B站", kuaishou: "快手", xiaohongshu: "小红书", youtube: "YouTube Shorts", tiktok: "TikTok", instagram: "Instagram Reels"};
+const PLATS = {zh: ["douyin", "bilibili", "kuaishou", "xiaohongshu"], tw: ["youtube", "tiktok", "instagram"], en: ["youtube", "tiktok", "instagram"], es: ["youtube", "instagram"]};
+// 用户 12-08：抖音、B站、快手（12-09 加小红书）、英文 TikTok 他自己发；没有西语 TikTok；其他的 Mac 发
+const YOURS_BY = {zh: ["douyin", "bilibili", "kuaishou", "xiaohongshu"], en: ["tiktok"]};
 const YOURS = {has: p => (YOURS_BY[lang] || []).includes(p)};
 const RS = {pending: ["待审", "p"], approved: ["已通过", "ok"], revising: ["改片中", "w"], error: ["没改成", "e"]};
 const STAGE = {ai: "AI 配音", working: "正在换你的声音…", missing: "有几句没听到", mine: "你的配音", error: "换声音出错"};
 const TIPS0 = {douyin: "发布页「自主声明」勾「内容由AI生成」（换成你自己的配音就不用勾）。", bilibili: "类型选「自制」，分区「游戏 → 单机游戏」；「创作声明」选「含AI生成内容」。",
-  kuaishou: "发布页的「作者声明」选「内容由AI生成」。", youtube: "「AI 使用」选「否」。缩略图选第一帧，第一帧就是封面。",
+  kuaishou: "发布页的「作者声明」选「内容由AI生成」。", xiaohongshu: "封面用上面「存 3:4 封面」存下来的那张。标签在正文后面点「#」一个个加成话题。「内容类型声明」选 AI 合成那一项。", youtube: "「AI 使用」选「否」。缩略图选第一帧，第一帧就是封面。",
   tiktok: "打开「AI 生成内容」开关。封面选第一帧。", instagram: "打开「AI 标签 / AI info」。「Edit cover」上传封面图。"};
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -310,7 +310,7 @@ function drawDay() {
   $("#main").innerHTML = `
     ${meta.note ? `<details class="note"><summary class="sumh">今天这条（Mac 写的说明）</summary>${esc(meta.note)}</details>` : ""}
     <div class="langs">${made().map(k => { const r = RL(k), s = RS[r.state] || RS.pending, n = Object.keys(r.posted || {}).length;
-      return `<button class="lang" data-l="${k}" aria-pressed="${k === lang}">${LNAME[k]}<small><span class="dot ${s[1]}"></span>${n ? `发了 ${n}/3` : s[0]}</small></button>`; }).join("")}</div>
+      return `<button class="lang" data-l="${k}" aria-pressed="${k === lang}">${LNAME[k]}<small><span class="dot ${s[1]}"></span>${n ? `发了 ${n}/${PLATS[k].length}` : s[0]}</small></button>`; }).join("")}</div>
     <div class="grid">
       <div class="col"><section class="card" id="watch"></section></div>
       <div class="col"><section class="card" id="review"></section><section class="card" id="publish"></section>
@@ -446,7 +446,7 @@ const when = t => { const d = new Date(t); return `${d.getMonth() + 1}月${d.get
 function autoLine(L) {
   const a = L.auto || {}, q = Object.entries(a).filter(([, v]) => ["queued", "posting"].includes(v.state)), m = Object.entries(a).filter(([, v]) => ["manual", "failed"].includes(v.state));
   const parts = [];
-  if (lang === "zh") return "抖音、B站、快手你来发，照下面的清单。";
+  if (lang === "zh") return "抖音、B站、快手、小红书你来发，照下面的清单。";
   if (lang === "en") parts.push("TikTok 你发");
   if (q.length) parts.push(`${q.map(([p]) => PLAT[p]).join("、")} 在 ${when(q[0][1].at)} 自动发`);
   if (m.length) parts.push(`${m.map(([p]) => PLAT[p]).join("、")} 还没接上，要你自己发`);
@@ -457,9 +457,9 @@ function drawPublish() {
   const L = RL(lang), P = postsFor(lang), tips = meta.tips || TIPS0, posted = L.posted || {}, auto = L.auto || {};
   const box = (id, label, val) => `<div class="field"><div class="lbl">${label}<button class="btn sm" data-copy="${id}">复制</button></div><div class="box" id="${id}">${esc(val)}</div></div>`;
   const fields = (p, x) => (x.title ? box(`t_${p}`, "标题", x.title) : "") + box(`c_${p}`, p === "bilibili" ? "简介" : "文案", x.text) +
-    (x.tags?.length ? box(`g_${p}`, "标签", x.tags.join(" ")) : "") + `<div class="tip">${esc(tips[p] || "")}${lang === "zh" && p === "douyin" && vkey() === "mine" ? "（这版是你自己的声音，不用勾）" : ""}</div>`;
+    (x.tags?.length ? box(`g_${p}`, "标签", x.tags.join(" ")) : "") + (p === "xiaohongshu" ? `<div class="row" style="margin-top:8px"><button class="btn sm" data-xhs>存 3:4 封面</button></div>` : "") + `<div class="tip">${esc(tips[p] || "")}${lang === "zh" && p === "douyin" && vkey() === "mine" ? "（这版是你自己的声音，不用勾）" : ""}</div>`;
   $("#publish").innerHTML = `<h3>发布 · ${LNAME[lang]}</h3>
-    ${L.state !== "approved" ? `<div class="banner">${lang === "zh" ? "抖音、B站、快手你来发。可以先看文案，通过了再发。" : (lang === "en" ? "TikTok 你发；其他的" : "") + "点了「通过」以后，Mac 会在观众的晚上自己发。"}</div>` : ""}
+    ${L.state !== "approved" ? `<div class="banner">${lang === "zh" ? "抖音、B站、快手、小红书你来发。可以先看文案，通过了再发。" : (lang === "en" ? "TikTok 你发；其他的" : "") + "点了「通过」以后，Mac 会在观众的晚上自己发。"}</div>` : ""}
     ${PLATS[lang].filter(p => P[p]).map(p => { const x = P[p], done = posted[p], a = auto[p] || {};
       const head = done ? `<span class="pill ok">${{mac: "Mac 发了", helper: "帮手发了"}[done.by] || "已发"} ✓</span>${done.by === "mac" ? "" : `<button class="btn sm" data-unpost="${p}">撤销</button>`}`
         : a.state === "queued" ? `<span class="pill w">⏱ ${when(a.at)} 自动发</span>`
@@ -481,6 +481,20 @@ function drawPublish() {
   });
   $$("[data-post]").forEach(b => b.onclick = () => postedSheet(b.dataset.post));
   $$("[data-unpost]").forEach(b => b.onclick = () => sendPosted(b.dataset.unpost, null));
+  if ($("[data-xhs]")) { xhsCover(cur).catch(() => {}); $$("[data-xhs]").forEach(b => b.onclick = () => saveXhs(cur, `${cur}_${meta.game}_小红书封面.jpg`)); }
+}
+// 小红书 cover: 3:4 (cloud.py → days/<date>/cover_xhs.jpg). Fetched as soon as the card shows, so a tap can open the share
+// sheet straight away (iOS only allows it right after the tap): 存储图像 puts it in Photos for the 小红书 app.
+const xhsBlob = {};
+function xhsCover(date) {
+  if (!xhsBlob[date]) xhsBlob[date] = gh(`days/${date}/cover_xhs.jpg?ref=main`, {progress: () => {}}).catch(e => { xhsBlob[date] = null; throw e; });
+  return xhsBlob[date];
+}
+async function saveXhs(date, name) {
+  let b; try { b = await xhsCover(date); } catch (e) { toast("封面下载失败"); return; }
+  const f = new File([b], name, {type: "image/jpeg"});
+  if (navigator.canShare?.({files: [f]})) { try { await navigator.share({files: [f]}); return; } catch (e) { if (e.name === "AbortError") return; } }
+  save(URL.createObjectURL(b), name);
 }
 const shotURL = {};
 async function loadShots() {   // the helper's backend screenshots (share.py → days/<date>/shots/)
