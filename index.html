@@ -113,6 +113,15 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.kpi span{font-size:12px;color:var(--sub)}
 .oneline{font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .oneline.bad{border-color:#f3c98b;background:#fffaf0}
+.dwrap{max-width:760px;margin:0 auto}.dcard{margin-top:12px}
+.dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:2px}.dhead h3{margin:0}
+.dtot{text-align:right;display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto}.dtot b{font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}.dtot span{font-size:12px;color:var(--sub)}
+.up{color:var(--ok)!important;font-weight:600}
+.dlang{font-size:12px;font-weight:700;color:var(--sub);margin:12px 0 0;letter-spacing:.5px}
+.drow{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.drow .dp{font-weight:600}.drow .dp a{color:inherit}.drow .dd{font-size:13px;color:var(--sub)}.drow .why{color:var(--sub)}
+.dfold{font-size:13px;color:var(--sub);padding:9px 0 0;margin-top:10px;border-top:1px solid var(--line)}
+.drow .dv{font-size:16px;font-variant-numeric:tabular-nums;text-align:right;min-width:3ch}
 .hbtn .badge{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:4px;vertical-align:2px}
 .chatwrap{max-width:760px;margin:0 auto}
 .thread{display:flex;flex-direction:column;gap:10px;padding:2px 0 calc(24px + env(safe-area-inset-bottom))}
@@ -600,27 +609,70 @@ function poll() {
 }
 
 // ---------- 数据 ----------
-const fmt = n => n == null ? "—" : n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1) + "万" : String(n);
+// Rebuilt 12-10 (user: 「很难看懂 很乱」「很多数据都是空的」): one sentence on top, then one card per day's video
+// (report.py board()): every platform of every language, the number if we have it, otherwise why not.
+const fmt = n => n == null ? "—" : n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1) + "万" : n.toLocaleString("en-US");
+const PSHORT = {douyin: "抖音", bilibili: "B站", kuaishou: "快手", xiaohongshu: "小红书", youtube: "YouTube", tiktok: "TikTok", instagram: "IG"};
+let rep = null;
 async function openData() {
   cur = null; clearInterval(pollT); clearInterval(revT); clearTimeout(chatT);
   shell("data");
   $("#main").innerHTML = `<p class="muted">读取中…</p>`;
-  const r = await tryJSON("reports/latest.json", null);
-  if (!r) { $("#main").innerHTML = `<div class="card"><h3>还没有数据报告</h3><p class="muted">每天早上出片后生成一份；每周一早上多一份上周的详细报告。发完片子在发布清单里点「发好了」并贴上链接，才拉得到那一条的数据。</p></div>`; return; }
-  const H = r.health || [], W = r.weekly, V = r.videos || [];
-  $("#main").innerHTML = `
-    <div class="oneline ${H.some(h => !h.ok) ? "bad" : ""}">${esc(r.line).replace(/｜/g, "<br>")}<div class="small muted">更新于 ${hm(r.updated)}</div></div>
-    ${H.length ? `<section class="card"><h3>运行情况</h3><table>${H.map(h => `<tr><td>${h.ok ? "✓" : "⚠️"}</td><td>${esc(h.what)}</td><td class="muted">${esc(h.detail || "")}</td></tr>`).join("")}</table></section>` : ""}
-    ${W ? `<section class="card" style="margin-top:14px"><h3>上周（${esc(W.from)} ~ ${esc(W.to)}）</h3>
+  rep = await tryJSON("reports/latest.json", null);
+  drawData();
+}
+function drawData() {
+  const r = rep;
+  if (!r) { $("#main").innerHTML = `<div class="card"><h3>还没有数据报告</h3><p class="muted">每天凌晨出片后生成一份，白天每 3 小时更新。</p></div>`; return; }
+  const H = r.health || [], bad = H.filter(h => !h.ok), W = r.weekly, D = r.days || [];
+  const row = (d, lang, it) => {
+    const name = it.link ? `<a href="${esc(it.link)}" target="_blank" rel="noopener">${PSHORT[it.platform]}</a>` : PSHORT[it.platform];
+    const bits = [it.likes != null ? `${fmt(it.likes)} 赞` : "", it.comments != null ? `${fmt(it.comments)} 评论` : "", it.d24 ? `<span class="up">24 小时 +${fmt(it.d24)}</span>` : ""].filter(Boolean);
+    const why = it.why ? `<span class="why">${esc(it.why)}</span>` : "";
+    const fix = it.fix ? ` <button class="btn sm" data-link="${d.date}|${lang}|${it.platform}|${esc(it.posted_t || "")}">补链接</button>` : "";
+    return `<div class="drow"><span class="dp">${name}</span><span class="dd">${[bits.join(" · "), why].filter(Boolean).join(" · ")}${fix}</span><b class="dv">${it.views != null ? fmt(it.views) : ""}</b></div>`;
+  };
+  // a language with nothing to show but one reason on every platform (e.g. 还没通过) folds into one line at the bottom
+  const same = L => L.items.every(x => x.views == null && x.likes == null && !x.fix && x.why && x.why === L.items[0].why);
+  const langs = d => {
+    const full = d.langs.filter(L => !same(L)), folded = {};
+    d.langs.filter(same).forEach(L => (folded[L.items[0].why] ||= []).push(LNAME[L.lang]));
+    return full.map(L => `<div class="dlang">${LNAME[L.lang]}</div>` + L.items.map(it => row(d, L.lang, it)).join("")).join("") +
+      Object.entries(folded).map(([why, ns]) => `<div class="dfold">${ns.join("、")}：${esc(why)}</div>`).join("");
+  };
+  $("#main").innerHTML = `<div class="dwrap">
+    <div class="oneline">${esc(r.headline || r.line || "")}<div class="small muted">更新于 ${hm(r.updated)} · 白天每 3 小时更新</div></div>
+    ${D.length ? D.map(d => `<section class="card dcard">
+      <div class="dhead"><div><h3>${md(d.date)}《${esc(d.game)}》</h3>${d.best ? `<div class="small muted">${PSHORT[d.best.platform]} ${LNAME[d.best.lang]} 最多</div>` : ""}</div>
+        <div class="dtot"><b>${d.total ? fmt(d.total) : "—"}</b><span>${d.total ? "播放（拉得到的）" : "还没有播放数"}</span>${d.d24 ? `<span class="up">24 小时 +${fmt(d.d24)}</span>` : ""}</div></div>
+      ${langs(d)}</section>`).join("") : `<div class="card"><p class="muted">下次更新后这里按每天的片子显示。</p></div>`}
+    ${W ? `<details class="card" style="margin-top:14px"><summary class="sumh"><b>上周汇总</b> <span class="muted small">${esc(W.from.slice(5))} ~ ${esc(W.to.slice(5))}</span></summary>
       <div class="kpis">${(W.kpis || []).map(k => `<div class="kpi"><b>${fmt(k.value)}</b><span>${esc(k.label)}</span></div>`).join("")}</div>
-      <table style="margin-top:10px"><tr><th>平台</th><th>语言</th><th class="n">发了</th><th class="n">播放</th><th class="n">平均</th><th class="n">赞</th><th>最好的一条</th></tr>
-      ${(W.rows || []).map(x => `<tr><td>${esc(PLAT[x.platform] || x.platform)}</td><td>${esc(LNAME[x.lang] || x.lang)}</td><td class="n">${x.posted}</td><td class="n">${fmt(x.views)}</td><td class="n">${fmt(x.avg)}</td><td class="n">${fmt(x.likes)}</td><td>${esc(x.best || "")}</td></tr>`).join("")}</table>
-      ${(W.notes || []).map(n => `<p class="small">${esc(n)}</p>`).join("")}</section>` : ""}
-    <section class="card" style="margin-top:14px"><h3>每一条（最近 ${V.length} 条已发的）</h3>
-      <table><tr><th>日期</th><th>平台</th><th class="n">播放</th><th class="n">赞</th><th class="n">评论</th></tr>
-      ${V.map(v => `<tr><td>${esc(v.date.slice(5))} ${esc(v.game)}<div class="small muted">${esc(LNAME[v.lang] || v.lang)}</div></td><td>${v.link ? `<a href="${esc(v.link)}" target="_blank" rel="noopener">${esc(PLAT[v.platform] || v.platform)}</a>` : esc(PLAT[v.platform] || v.platform)}</td>
-        <td class="n">${fmt(v.views)}</td><td class="n">${fmt(v.likes)}</td><td class="n">${fmt(v.comments)}</td></tr>`).join("")}</table>
-      <p class="muted small">${esc(r.sources || "")}</p></section>`;
+      <table style="margin-top:10px"><tr><th>平台</th><th>语言</th><th class="n">发了</th><th class="n">播放</th><th class="n">赞</th></tr>
+      ${(W.rows || []).map(x => `<tr><td>${esc(PSHORT[x.platform] || x.platform)}</td><td>${esc(LNAME[x.lang] || x.lang)}</td><td class="n">${x.posted}</td><td class="n">${fmt(x.views)}</td><td class="n">${fmt(x.likes)}</td></tr>`).join("")}</table>
+      ${(W.notes || []).map(n => `<p class="small muted">${esc(n)}</p>`).join("")}</details>` : ""}
+    <section class="card" style="margin-top:14px"><h3>${bad.length ? `⚠️ ${bad.length} 件事要看` : "✓ Mac 这边一切正常"}</h3>
+      ${bad.map(h => `<div class="drow"><span class="dp">${esc(h.what)}</span><span class="dd">${esc(h.detail || "")}</span><b class="dv"></b></div>`).join("")}
+      <details style="margin-top:6px"><summary class="small muted">全部检查（${H.length}）</summary>${H.map(h => `<div class="small" style="padding:3px 0">${h.ok ? "✓" : "⚠️"} ${esc(h.what)}：<span class="muted">${esc(h.detail || "")}</span></div>`).join("")}</details></section>
+    <p class="muted small" style="margin:10px 2px">${esc(r.sources || "")}</p></div>`;
+  $$("[data-link]").forEach(b => b.onclick = () => linkSheet(...b.dataset.link.split("|")));
+}
+function linkSheet(date, lang, p, t) {   // 补链接: a video marked 发好了 without a link (B站, English TikTok)
+  const s = document.createElement("div"); s.className = "sheet";
+  s.innerHTML = `<div class="card"><h3>${md(date)} ${LNAME[lang]} ${PSHORT[p]} 的链接</h3><p class="muted small">在 App 里打开这条，点「分享 → 复制链接」，贴在这里。几分钟后这里就有数。</p>
+    <input type="url" id="plink" placeholder="https://..." autocomplete="off"><div class="row"><button class="btn primary big" id="pok">确定</button><button class="btn" id="px">取消</button></div></div>`;
+  document.body.appendChild(s);
+  s.onclick = e => { if (e.target === s || e.target.id === "px") s.remove(); };
+  $("#pok").onclick = async () => {
+    const link = ($("#plink").value.match(/https?:\/\/\S+/) || [""])[0];
+    if (!link) return toast("先贴上链接");
+    s.remove();
+    try { await putInbox(`inbox/${date}/review/${Date.now()}-${lang}.json`, {lang, action: "link", platform: p, link, t: localISO()}); }
+    catch (e) { return toast("没记上（" + e.message + "），再试一次"); }
+    const it = (rep.days.find(d => d.date === date)?.langs.find(L => L.lang === lang)?.items || []).find(x => x.platform === p);
+    if (it) { it.link = link; it.fix = false; it.why = "等几分钟拉数据"; }
+    toast("记下了，几分钟后有数。"); drawData();
+  };
 }
 
 // ---------- 对话 ----------
