@@ -113,7 +113,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.kpi span{font-size:12px;color:var(--sub)}
 .oneline{font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .oneline.bad{border-color:#f3c98b;background:#fffaf0}
-.dwrap{max-width:760px;margin:0 auto}.dcard{margin-top:12px}
+.dwrap{max-width:760px;margin:0 auto}.nb{white-space:nowrap}.dcard{margin-top:12px}
 .dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:2px}.dhead h3{margin:0}
 .dtot{text-align:right;display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto}.dtot b{font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}.dtot span{font-size:12px;color:var(--sub)}
 .up{color:var(--ok)!important;font-weight:600}
@@ -627,10 +627,12 @@ function drawData() {
   const H = r.health || [], bad = H.filter(h => !h.ok), W = r.weekly, D = r.days || [];
   const row = (d, lang, it) => {
     const name = it.link ? `<a href="${esc(it.link)}" target="_blank" rel="noopener">${PSHORT[it.platform]}</a>` : PSHORT[it.platform];
-    const bits = [it.likes != null ? `${fmt(it.likes)} 赞` : "", it.comments != null ? `${fmt(it.comments)} 评论` : "", it.d24 ? `<span class="up">24 小时 +${fmt(it.d24)}</span>` : ""].filter(Boolean);
+    const bits = [it.likes != null ? `${fmt(it.likes)} 赞` : "", it.comments != null ? `${fmt(it.comments)} 评论` : "", it.shares != null ? `${fmt(it.shares)} 分享` : "",
+      it.finish != null ? `完播 ${it.finish}%` : "", it.bounce2 != null ? `2 秒跳出 ${it.bounce2}%` : "", it.follows != null ? `涨粉 ${it.follows}` : "",
+      it.d24 ? `<span class="up">24 小时 +${fmt(it.d24)}</span>` : "", it.asof ? `<span class="muted">${hm(it.asof)} 截图</span>` : ""].filter(Boolean);
     const why = it.why ? `<span class="why">${esc(it.why)}</span>` : "";
     const fix = it.fix ? ` <button class="btn sm" data-link="${d.date}|${lang}|${it.platform}|${esc(it.posted_t || "")}">补链接</button>` : "";
-    return `<div class="drow"><span class="dp">${name}</span><span class="dd">${[bits.join(" · "), why].filter(Boolean).join(" · ")}${fix}</span><b class="dv">${it.views != null ? fmt(it.views) : ""}</b></div>`;
+    return `<div class="drow"><span class="dp">${name}</span><span class="dd">${[bits.map(b => `<span class="nb">${b}</span>`).join(" · "), why].filter(Boolean).join(" · ")}${fix}</span><b class="dv">${it.views != null ? fmt(it.views) : ""}</b></div>`;
   };
   // a language with nothing to show but one reason on every platform (e.g. 还没通过) folds into one line at the bottom
   const same = L => L.items.every(x => x.views == null && x.likes == null && !x.fix && x.why && x.why === L.items[0].why);
