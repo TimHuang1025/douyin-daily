@@ -76,7 +76,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const localISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 19);
-const md = d => `${+d.slice(5, 7)}月${+d.slice(8, 10)}日`;
+const md = d => `${+d.slice(5, 7)}月${+d.slice(8, 10)}日${d.endsWith("b") ? "加更" : ""}`;   // 2026-12-12b: that day's second video
 function toast(t, ms = 2600) { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), ms); }
 
 const fromLink = (location.hash.match(/[#&]k=([\w-]+)/) || [])[1];
@@ -176,6 +176,7 @@ function draw() {
     <div class="days">${list.map(x => `<button class="day ${nDone(x) === nAll(x) ? "done" : ""}" data-d="${x.date}" aria-current="${x.date === cur}"><b>${esc(x.game)}</b><small>${md(x.date)}发 · ${nDone(x) === nAll(x) ? "都发了 ✓" : `发了 ${nDone(x)}/${nAll(x)}`}</small></button>`).join("")}</div>
     <div class="card">
       <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><h2>${esc(d.game)}</h2><span class="muted small">${md(d.date)}发${d.mine ? " · 真人配音" : ""}</span></div>
+      ${d.date.endsWith("b") ? `<p class="muted small" style="margin:4px 0 0">这条是当天第二条：跟另一条隔开几个小时发，比如中午 12 点。</p>` : ""}
       <div class="player" id="player">加载视频…</div>
       <div class="row c"><button class="btn primary" id="share" hidden>存到相册</button><button class="btn" id="dl">下载视频</button><button class="btn" id="dlc">下载封面</button></div>
     </div>

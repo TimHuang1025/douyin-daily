@@ -288,7 +288,7 @@ function shell(view = "day") {
   <main id="main"></main>`;
   $("#gear").onclick = () => { localStorage.removeItem("dd-token"); token = ""; setup(); };
   $("#days").innerHTML = days.map(d => `<button class="day" data-d="${d.date}" aria-current="${view === "day" && d.date === cur}">
-     <b>${+d.date.slice(5, 7)}月${+d.date.slice(8)}日 · ${esc(d.game)}</b>
+     <b>${md(d.date)} · ${esc(d.game)}</b>
      <span class="dots">${LANGS.map(([k]) => d.review?.[k] ? `<i class="${RS[d.review[k]]?.[1] || "p"}" title="${LNAME[k]}"></i>` : "").join("")}</span></button>`).join("");
   $$(".day").forEach(b => b.onclick = () => { location.hash = b.dataset.d; });
   pushButton(); chatBadge();
@@ -337,7 +337,7 @@ function drawWatch() {
   const game = x?.game || meta.game, L = RL(lang);
   const chk = c ? `配音和稿子差 ${Math.round(c.cer * 100)}% · ${Math.round(c.dur)} 秒${c.captions ? ` · 字幕 ${c.captions} 字` : ""}${c.ok ? " ✓" : " ⚠️ 要看一下"}` : "";
   $("#watch").innerHTML = `
-    <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><h2>${esc(game)}</h2><span class="muted small">${+cur.slice(5, 7)}月${+cur.slice(8)}日发 · ${LNAME[lang]}${L.version > 1 ? ` · 第 ${L.version} 版` : ""}</span></div>
+    <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><h2>${esc(game)}</h2><span class="muted small">${md(cur)}发 · ${LNAME[lang]}${L.version > 1 ? ` · 第 ${L.version} 版` : ""}</span></div>
     <div class="player" id="player">加载视频…</div>
     ${chk ? `<div class="check ${c.ok ? "" : "bad"}">${chk}</div>` : ""}
     ${lang === "zh" && status.stage === "mine" ? `<div class="tabs"><button class="tab" data-v="mine">你的配音</button><button class="tab" data-v="video">AI 配音</button></div>` : ""}
@@ -375,9 +375,11 @@ function save(url, name) { const a = document.createElement("a"); a.href = url; 
 
 // ---------- review: 通过 / 要改 ----------
 // User 12-10: a language the Mac posts that is still not approved 30 minutes before its slot is approved by the Mac
-// (post.py auto_approve). Slots as in post.py SLOTS: the audience's evening.
+// (post.py auto_approve). Slots as in post.py SLOTS: the audience's evening; a day's 加更 (key …b) 3 hours earlier.
 const SLOTS = {tw: ["Asia/Taipei", 20], en: ["America/New_York", 19], es: ["America/Mexico_City", 20]};
-function slotAt(date, tz, hour) {   // the moment it is hour:00 on date in tz
+function slotAt(key, tz, hour) {   // the moment it is hour:00 on the key's date in tz
+  const date = key.slice(0, 10);
+  if (key.endsWith("b")) hour -= 3;   // post.py EXTRA_EARLIER_H
   const guess = new Date(`${date}T${String(hour).padStart(2, "0")}:00:00Z`);
   const g = Object.fromEntries(new Intl.DateTimeFormat("en-US", {timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit"})
     .formatToParts(guess).map(p => [p.type, p.value]));
@@ -484,7 +486,7 @@ function drawPublish() {
   const fields = (p, x) => (x.title ? box(`t_${p}`, "标题", x.title) : "") + box(`c_${p}`, p === "bilibili" ? "简介" : "文案", x.text) +
     (x.tags?.length ? box(`g_${p}`, "标签", x.tags.join(" ")) : "") + (p === "xiaohongshu" ? `<div class="row" style="margin-top:8px"><button class="btn sm" data-xhs>存 3:4 封面</button></div>` : "") + `<div class="tip">${esc(tips[p] || "")}${lang === "zh" && p === "douyin" && vkey() === "mine" ? "（这版是你自己的声音，不用勾）" : ""}</div>`;
   $("#publish").innerHTML = `<h3>发布 · ${LNAME[lang]}</h3>
-    ${L.state !== "approved" ? `<div class="banner">${lang === "zh" ? "抖音、B站、快手、小红书你来发。可以先看文案，通过了再发。" : (lang === "en" ? "TikTok 你发；其他的" : "") + "点了「通过」以后，Mac 会在观众的晚上自己发。"}</div>` : ""}
+    ${L.state !== "approved" ? `<div class="banner">${lang === "zh" ? "抖音、B站、快手、小红书你来发。可以先看文案，通过了再发。" + (cur.endsWith("b") ? "这条是当天第二条：跟另一条隔开几个小时发，比如中午 12 点。" : "") : (lang === "en" ? "TikTok 你发；其他的" : "") + "点了「通过」以后，Mac 会在观众的晚上自己发。"}</div>` : ""}
     ${PLATS[lang].filter(p => P[p]).map(p => { const x = P[p], done = posted[p], a = auto[p] || {};
       const head = done ? `<span class="pill ok">${{mac: "Mac 发了", helper: "帮手发了"}[done.by] || "已发"} ✓</span>${done.by === "mac" ? "" : `<button class="btn sm" data-unpost="${p}">撤销</button>`}`
         : a.state === "queued" ? `<span class="pill w">⏱ ${when(a.at)} 自动发</span>`
@@ -701,7 +703,7 @@ const EX = ["今天的片子发出去了吗？", "明天的片子做好了吗？
 const pend = () => { try { return JSON.parse(localStorage.getItem(CHAT_PEND) || "[]"); } catch (e) { return []; } };
 const setPend = a => localStorage.setItem(CHAT_PEND, JSON.stringify(a));
 const lastClaude = () => [...(chat?.messages || [])].reverse().find(m => m.who === "claude");
-const md = d => `${+d.slice(5, 7)}月${+d.slice(8, 10)}日`;
+const md = d => `${+d.slice(5, 7)}月${+d.slice(8, 10)}日${d.endsWith("b") ? "加更" : ""}`;   // 2026-12-12b: that day's second video
 const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`\n]+)`/g, "<code>$1</code>")
   .replace(/https?:\/\/[^\s<"]+[^\s<".,，。、)）」』]/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 async function loadChat() { chat = await tryJSON("chat.json", {messages: [], busy: false}); return chat; }
