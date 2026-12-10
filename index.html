@@ -374,6 +374,21 @@ async function loadVideo() {
 function save(url, name) { const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
 
 // ---------- review: 通过 / 要改 ----------
+// User 12-10: a language the Mac posts that is still not approved 30 minutes before its slot is approved by the Mac
+// (post.py auto_approve). Slots as in post.py SLOTS: the audience's evening.
+const SLOTS = {tw: ["Asia/Taipei", 20], en: ["America/New_York", 19], es: ["America/Mexico_City", 20]};
+function slotAt(date, tz, hour) {   // the moment it is hour:00 on date in tz
+  const guess = new Date(`${date}T${String(hour).padStart(2, "0")}:00:00Z`);
+  const g = Object.fromEntries(new Intl.DateTimeFormat("en-US", {timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit"})
+    .formatToParts(guess).map(p => [p.type, p.value]));
+  return new Date(guess.getTime() - (Date.UTC(+g.year, g.month - 1, +g.day, +g.hour, +g.minute) - guess.getTime()));
+}
+function autoApproveLine() {
+  if (!SLOTS[lang] || !cur) return "";
+  const s = slotAt(cur, ...SLOTS[lang]), a = new Date(s.getTime() - 30 * 6e4);
+  if (Date.now() > s.getTime() + 6 * 3600e3) return "";
+  return `<p class="muted small" style="margin:4px 0 0">不点也行：${when(a)} 还没点的话，Mac 自动通过，${when(s)} 按时发。</p>`;
+}
 function drawReview() {
   const L = RL(lang), s = L.state || "pending";
   const last = [...(L.history || [])].reverse().find(h => h.action === "revise");
@@ -383,6 +398,7 @@ function drawReview() {
     <h3>${L.version > 1 ? `第 ${L.version} 版（按你的意见改过）可以发吗？` : "这一版可以发吗？"}</h3>
     ${L.version > 1 && lastMac?.note ? `<p class="muted small" style="margin:0">Mac：${esc(lastMac.note)}</p>` : ""}
     ${lang === "es" ? `<p class="muted small" style="margin:0">西语不用单独审：English 通过时会跟着自动通过。</p>` : ""}
+    ${autoApproveLine()}
     <div class="row"><button class="btn go big" id="ok">✓ 通过</button><button class="btn big" id="fix">✎ 要改</button></div>`;
   if (s === "approved") top = `<div class="state ok"><b>✓ 已通过</b> <button class="btn sm" id="undo" style="float:right">撤销</button><div class="small">${autoLine(L)}</div></div>`;
   if (s === "revising") top = `<div class="state w"><span class="spin"></span><b>Mac 正在照你的意见改</b><div class="small">一般 5–15 分钟。改好会推送通知，这里也会自己换成新的一版。</div>${last ? `<q>${esc(last.note)}</q>` : ""}</div>`;
@@ -390,7 +406,7 @@ function drawReview() {
     <div class="row"><button class="btn big" id="fix">再说一次</button><button class="btn go big" id="ok">就用这一版</button></div>`;
   const hist = (L.history || []).filter(h => ["approve", "revise", "revised", "error", "reopen", "kept"].includes(h.action));
   $("#review").innerHTML = top + `<div id="fixform"></div>` + (hist.length ? `<details style="margin-top:10px"><summary class="sumh small">来回记录（${hist.length}）</summary><ul class="hist">${hist.map(h =>
-    `<li>${hm(h.t)} <b>${h.who === "mac" ? "Mac" : "你"}</b>：${{approve: h.auto ? "跟着 English 通过" : "通过", revise: "要改" + (h.all ? "（四个语言）" : ""), revised: `改好了，第 ${h.version} 版`, error: "没改成", reopen: "撤销通过", kept: "这一版没动，照它改其他语言"}[h.action]}${h.note ? `「${esc(h.note)}」` : ""}</li>`).join("")}</ul></details>` : "");
+    `<li>${hm(h.t)} <b>${h.who === "mac" ? "Mac" : "你"}</b>：${{approve: h.auto === "timeout" ? "发布前 30 分钟还没通过，自动通过" : h.auto ? "跟着 English 通过" : "通过", revise: "要改" + (h.all ? "（四个语言）" : ""), revised: `改好了，第 ${h.version} 版`, error: "没改成", reopen: "撤销通过", kept: "这一版没动，照它改其他语言"}[h.action]}${h.note ? `「${esc(h.note)}」` : ""}</li>`).join("")}</ul></details>` : "");
   $("#ok") && ($("#ok").onclick = () => sendReview({action: "approve"}, "approved", "已通过。"));
   $("#undo") && ($("#undo").onclick = () => sendReview({action: "reopen"}, "pending", "撤销了。"));
   $("#fix") && ($("#fix").onclick = fixForm);
