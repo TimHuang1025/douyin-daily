@@ -160,7 +160,7 @@ const VAPID = "BAceDavOo65BY3Qrir5ZMZgWJ6ezVpMIfdYGPYZ1pbmboIHUt7JguYDh9kaMTCYCc
 const LANGS = [["zh", "简体", "抖音 B站 快手 小红书"], ["tw", "繁體", "YT TikTok IG"], ["en", "English", "YT TikTok IG"], ["es", "Español", "YT TikTok IG"]];
 const LNAME = Object.fromEntries(LANGS.map(([k, n]) => [k, n]));
 const PLAT = {douyin: "抖音", bilibili: "B站", kuaishou: "快手", xiaohongshu: "小红书", youtube: "YouTube Shorts", tiktok: "TikTok", instagram: "Instagram Reels"};
-const PLATS = {zh: ["douyin", "bilibili", "kuaishou", "xiaohongshu"], tw: ["youtube", "tiktok", "instagram"], en: ["youtube", "tiktok", "instagram"], es: ["youtube", "instagram"]};
+const PLATS = {zh: ["douyin", "bilibili", "kuaishou", "xiaohongshu"], tw: ["youtube", "instagram"], en: ["youtube", "tiktok", "instagram"], es: ["youtube", "instagram"]};
 // 用户 12-08：抖音、B站、快手（12-09 加小红书）、英文 TikTok 他自己发；没有西语 TikTok；其他的 Mac 发
 const YOURS_BY = {zh: ["douyin", "bilibili", "kuaishou", "xiaohongshu"], en: ["tiktok"]};
 const YOURS = {has: p => (YOURS_BY[lang] || []).includes(p)};
