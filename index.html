@@ -500,7 +500,8 @@ function drawPublish() {
         : `<details style="margin-top:6px"><summary class="small muted">看文案 ▸</summary>${fields(p, x)}</details>`;
       const sh = (L.shots || {})[p] || [];
       return `<div class="plat ${done ? "done" : ""}"><div class="ph"><b>${PLAT[p]}</b>${head}</div>${body}${sh.length ? `<div class="small muted" style="margin-top:8px">帮手传的后台截图（${sh.length}）</div><div class="shots">${sh.map(x => `<button class="shot" data-shot="${esc(x.f)}" title="${esc(hm(x.t))}"></button>`).join("")}</div>` : ""}</div>`; }).join("")}
-    ${lang === "zh" ? `<p class="muted small" style="margin:12px 0 0">找人帮你发？<a href="share.html#owner" style="color:inherit">给帮手的链接 ›</a> 他只看得到你通过了的简体片子，能点「发了」、传后台截图。</p>` : ""}`;
+    ${lang === "zh" ? `<p class="muted small" style="margin:12px 0 0">找人帮你发？<a href="share.html#owner" style="color:inherit">给帮手的链接 ›</a> 他只看得到你通过了的简体片子，能点「发了」、传后台截图。</p>`
+      : lang === "en" ? `<p class="muted small" style="margin:12px 0 0">英文 TikTok 找人帮你发？<a href="share.html#owner" style="color:inherit">给帮手的链接 ›</a>（里面有英文那条）他只看得到你通过了的英文片子和 TikTok 文案，能点「发了」、传后台截图。</p>` : ""}`;
   loadShots();
   $$("[data-copy]").forEach(b => b.onclick = async () => {
     try { await navigator.clipboard.writeText($("#" + b.dataset.copy).textContent); b.textContent = "已复制"; } catch (e) { b.textContent = "长按复制"; }

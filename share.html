@@ -69,9 +69,17 @@ details>summary{cursor:pointer}
 <script>
 // 帮手页面（12-08）：只看得到号主点了「通过」的简体片子；能点「发了」、传后台截图。数据在私有仓库 douyin-share，
 // 钥匙（只能动这个仓库的 token）在链接的 #k= 里，不会发到任何服务器。Mac 上 pipeline/share.py 维护这个仓库。
+// 12-14: 英文版（英文 TikTok）用同一把钥匙，链接多一个 &l=en；数据在仓库的 en/ 下面，「发了」写成 <ms>-en-tiktok.json。
 const OWNER = "TimHuang1025", REPO = "douyin-share";
 const API = `https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
-const PLAT = {douyin: "抖音", bilibili: "B站", kuaishou: "快手", xiaohongshu: "小红书"}, PLATS = ["douyin", "bilibili", "kuaishou", "xiaohongshu"];
+const hashLang = (location.hash.match(/[#&]l=(en)\b/) || [])[1];
+if (/[#&]k=/.test(location.hash)) localStorage.setItem("ds-lang", hashLang || "zh");
+const LANG = hashLang || (location.hash === "#owner" ? "zh" : localStorage.getItem("ds-lang") || "zh");
+const EN = LANG === "en", PRE = EN ? "en/" : "", FPRE = EN ? "en-" : "";
+const TITLE = EN ? "英文发片清单" : "发片清单";
+const PLAT = EN ? {tiktok: "TikTok"} : {douyin: "抖音", bilibili: "B站", kuaishou: "快手", xiaohongshu: "小红书"};
+const PLATS = Object.keys(PLAT);
+document.title = TITLE;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
@@ -83,7 +91,7 @@ const fromLink = (location.hash.match(/[#&]k=([\w-]+)/) || [])[1];
 if (fromLink) localStorage.setItem("ds-token", fromLink);
 let token = fromLink || localStorage.getItem("ds-token") || "";
 let days = [], cur = null, raws = {}, blobs = {}, pend = JSON.parse(localStorage.getItem("ds-pend") || "{}"), loadT = null;
-const linkFor = t => `${location.origin}${location.pathname}#k=${t}`;
+const linkFor = (t, l = "") => `${location.origin}${location.pathname}#k=${t}${l ? "&l=" + l : ""}`;
 
 async function gh(path, {raw = true, method = "GET", body = null, progress = null} = {}) {
   const r = await fetch(API + path, {method, cache: "no-store", body: body && JSON.stringify(body),
@@ -101,11 +109,11 @@ const put = (path, content) => gh(path, {raw: false, method: "PUT", body: {messa
 // ---------- 没有钥匙：帮手看到一句话；号主在这里做链接 ----------
 function setup(err) {
   const owner = location.hash === "#owner";   // from the review page's 「给帮手的链接」
-  $("#app").innerHTML = `<header><h1>发片清单</h1></header>
+  $("#app").innerHTML = `<header><h1>${TITLE}</h1></header>
     ${owner && !err ? "" : `<div class="card"><h3>${err ? "链接打不开了" : "要用链接打开"}</h3>
       <p class="muted">${err ? esc(err) : "这个页面要用号主发给你的那条链接打开。"}</p></div>`}
-    <details class="card setup" ${owner ? "open" : ""}><summary><b>我是号主：做一条给帮手的链接</b></summary>
-      <p class="muted">帮手只看得到你点了「通过」的简体片子（最近 14 天），能点「发了」、传后台截图。他的钥匙只能动 <code>${REPO}</code> 这个仓库，打不开你的审片仓库。</p>
+    <details class="card setup" ${owner ? "open" : ""}><summary><b>我是号主：做给帮手的链接</b></summary>
+      <p class="muted">帮手只看得到你点了「通过」的片子（最近 14 天）：简体一条链接，英文 TikTok 一条链接。能点「发了」、传后台截图。他的钥匙只能动 <code>${REPO}</code> 这个仓库，打不开你的审片仓库。</p>
       <ol>
         <li>打开 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → 新建 token</a></li>
         <li><b>Token name</b> 填「帮手发片」；<b>Expiration</b> 选最长</li>
@@ -126,17 +134,20 @@ function setup(err) {
     } catch (e) { token = old; $("#made").innerHTML = `<p class="msg err">${e.message === "token" ? "这把钥匙打不开 " + REPO + "，检查第 3、4 步。" : "连不上 GitHub（" + esc(e.message) + "）。"}</p>`; return; }
     localStorage.setItem("ds-token", t); localStorage.setItem("ds-owner", "1");
     $("#made").innerHTML = ownerBox(t) + `<div class="row"><button class="btn" id="look">看看他看到的样子</button></div>`;
-    wireOwner(t); $("#look").onclick = () => { location.hash = "k=" + t; boot(); };
+    wireOwner(t); $("#look").onclick = () => { location.hash = "k=" + t; location.reload(); };
   };
 }
 function ownerBox(t) {
-  return `<div class="card" style="background:#fbfaf8"><b>给帮手的链接</b>
+  return `<div class="card" style="background:#fbfaf8"><b>简体（抖音、B站、快手、小红书）</b>
     <div class="field"><div class="box" id="olink">${esc(linkFor(t))}</div></div>
-    <div class="row"><button class="btn primary" id="ocopy">复制链接</button></div>
-    <p class="muted small">用微信发给他。微信里打不开的话，让他点右上角「…」→「在浏览器打开」。<br>不想让他看了：到 GitHub 的 <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">token 列表</a>把「帮手发片」删掉，这条链接马上失效。</p></div>`;
+    <div class="row"><button class="btn primary" data-ocopy="olink">复制简体链接</button></div>
+    <b style="display:block;margin-top:14px">英文（TikTok）</b>
+    <div class="field"><div class="box" id="olink_en">${esc(linkFor(t, "en"))}</div></div>
+    <div class="row"><button class="btn primary" data-ocopy="olink_en">复制英文链接</button></div>
+    <p class="muted small">两条用的是同一把钥匙，都只看得到你点了「通过」的片子。用微信发给他。微信里打不开的话，让他点右上角「…」→「在浏览器打开」。<br>不想让他看了：到 GitHub 的 <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">token 列表</a>把「帮手发片」删掉，这条链接马上失效。</p></div>`;
 }
 function wireOwner() {
-  $("#ocopy").onclick = async () => { try { await navigator.clipboard.writeText($("#olink").textContent); toast("复制好了，发给他吧。"); } catch (e) { toast("长按上面的链接复制"); } };
+  $$("[data-ocopy]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText($("#" + b.dataset.ocopy).textContent); toast("复制好了，发给他吧。"); } catch (e) { toast("长按上面的链接复制"); } });
 }
 
 // ---------- 清单 ----------
@@ -152,7 +163,7 @@ function merged(d) {   // what the Mac has, plus what was just sent from here an
   return e;
 }
 async function load() {
-  try { days = await (await gh("days.json?ref=main")).json(); }
+  try { days = await (await gh(PRE + "days.json?ref=main")).json(); }
   catch (e) { if (e.message === "token") { localStorage.removeItem("ds-token"); token = ""; return setup("钥匙过期或被号主删掉了。找号主要一条新链接。"); } return toast("连不上（" + e.message + "），等一下再刷新。", 5000); }
   for (const d of days) for (const p of PLATS) {   // the Mac caught up: drop what was waiting
     const k = `${d.date}/${p}`, x = pend[k]; if (!x) continue;
@@ -176,7 +187,7 @@ function draw() {
     <div class="days">${list.map(x => `<button class="day ${nDone(x) === nAll(x) ? "done" : ""}" data-d="${x.date}" aria-current="${x.date === cur}"><b>${esc(x.game)}</b><small>${md(x.date)}发 · ${nDone(x) === nAll(x) ? "都发了 ✓" : `发了 ${nDone(x)}/${nAll(x)}`}</small></button>`).join("")}</div>
     <div class="card">
       <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><h2>${esc(d.game)}</h2><span class="muted small">${md(d.date)}发${d.mine ? " · 真人配音" : ""}</span></div>
-      ${d.date.endsWith("b") ? `<p class="muted small" style="margin:4px 0 0">这条是当天第二条：跟另一条隔开几个小时发，比如中午 12 点。</p>` : ""}
+      ${d.date.endsWith("b") ? `<p class="muted small" style="margin:4px 0 0">这条是当天第二条：跟另一条隔开几个小时发，${EN ? "比如台北时间早上 5 点前后" : "比如中午 12 点"}。</p>` : ""}
       <div class="player" id="player">加载视频…</div>
       <div class="row c"><button class="btn primary" id="share" hidden>存到相册</button><button class="btn" id="dl">下载视频</button><button class="btn" id="dlc">下载封面</button></div>
     </div>
@@ -185,7 +196,7 @@ function draw() {
   $$(".day").forEach(b => b.onclick = () => { cur = b.dataset.d; draw(); window.scrollTo({top: 0}); });
   loadVideo(d);
   $("#dl").onclick = async () => { await loadVideo(d); blobs[d.date] && save(blobs[d.date], `${d.date}_${d.game}.mp4`); };
-  $("#dlc").onclick = async () => { try { const b = await gh(`days/${d.date}/cover.jpg?ref=main`, {progress: () => {}}); save(URL.createObjectURL(b), `${d.date}_${d.game}_封面.jpg`); } catch (e) { toast("封面下载失败"); } };
+  $("#dlc").onclick = async () => { try { const b = await gh(`${PRE}days/${d.date}/cover.jpg?ref=main`, {progress: () => {}}); save(URL.createObjectURL(b), `${d.date}_${d.game}_封面.jpg`); } catch (e) { toast("封面下载失败"); } };
   if (navigator.canShare && navigator.canShare({files: [new File([new Blob(["x"])], "t.mp4", {type: "video/mp4"})]})) {
     $("#share").hidden = false;
     $("#share").onclick = async () => {
@@ -216,11 +227,12 @@ async function saveXhs(date, name) {
   save(URL.createObjectURL(b), name);
 }
 function head() {
-  return `<header><h1>发片清单</h1>${localStorage.getItem("ds-owner") ? `<button class="hbtn" id="olinkbtn">给帮手的链接</button>` : ""}<button class="hbtn" id="reload">刷新</button></header>
-    <p class="muted small" style="margin:-6px 0 8px">号主审过的片子。发完点「发了」，再传一张后台截图。</p>`;
+  return `<header><h1>${TITLE}</h1>${localStorage.getItem("ds-owner") ? `<button class="hbtn" id="olinkbtn">给帮手的链接</button><a class="hbtn" id="swlang" href="#k=${token}${EN ? "" : "&l=en"}" style="text-decoration:none">${EN ? "看简体" : "看英文"}</a>` : ""}<button class="hbtn" id="reload">刷新</button></header>
+    <p class="muted small" style="margin:-6px 0 8px">号主审过的${EN ? "英文" : ""}片子。${EN ? "这里只有 TikTok：YouTube 和 Instagram Mac 会自己发。" : ""}发完点「发了」，再传一张后台截图。</p>`;
 }
 function wireHead() {
   $("#reload").onclick = () => { toast("刷新中…", 1200); load(); };
+  $("#swlang") && ($("#swlang").onclick = () => setTimeout(() => location.reload(), 0));
   $("#olinkbtn") && ($("#olinkbtn").onclick = () => { const s = sheet(ownerBox(token) + `<div class="row"><button class="btn big" data-x>关闭</button></div>`); wireOwner(); });
 }
 function plat(d, p) {
@@ -241,7 +253,7 @@ async function loadVideo(d) {
   const k = d.date, p = $("#player");
   if (!blobs[k]) {
     p.innerHTML = `加载视频… <div class="prog" style="width:0"></div>`;
-    try { const b = await gh(`days/${k}/video.mp4?ref=main`, {progress: f => { const x = $(".prog", p); x && (x.style.width = (f * 100) + "%"); }});
+    try { const b = await gh(`${PRE}days/${k}/video.mp4?ref=main`, {progress: f => { const x = $(".prog", p); x && (x.style.width = (f * 100) + "%"); }});
           raws[k] = new Blob([b], {type: "video/mp4"}); blobs[k] = URL.createObjectURL(raws[k]); }
     catch (e) { if ($("#player")) $("#player").textContent = "视频加载失败，点右上角「刷新」再试"; return; }
   }
@@ -261,7 +273,7 @@ function postedSheet(d, p) {
 }
 async function sendPosted(d, p, link) {
   const m = {action: link === null ? "unpost" : "posted", link: link || "", t: localISO()};
-  try { await put(`inbox/${d.date}/${Date.now()}-${p}.json`, b64text(JSON.stringify(m))); } catch (e) { return toast(e.message === "token" ? "链接失效了，找号主要一条新链接。" : "没记上（" + e.message + "），再试一次"); }
+  try { await put(`inbox/${d.date}/${Date.now()}-${FPRE}${p}.json`, b64text(JSON.stringify(m))); } catch (e) { return toast(e.message === "token" ? "链接失效了，找号主要一条新链接。" : "没记上（" + e.message + "），再试一次"); }
   const k = `${d.date}/${p}`; pend[k] = {...(pend[k] || {}), posted: link === null ? null : {t: m.t, link: m.link}, t: Date.now()};
   toast(link === null ? "撤销了。" : "记下了，号主那边一两分钟内会看到。记得传一张后台截图。", 3500); draw();
 }
@@ -272,7 +284,7 @@ function pickShots(d, p) {
     let ok = 0;
     for (const [i, f] of files.entries()) {
       toast(`上传中 ${i + 1}/${files.length}…`, 60e3);
-      try { await put(`inbox/${d.date}/${Date.now()}-${p}.jpg`, await shrink(f)); ok++; }
+      try { await put(`inbox/${d.date}/${Date.now()}-${FPRE}${p}.jpg`, await shrink(f)); ok++; }
       catch (e) { toast(e.message === "token" ? "链接失效了，找号主要一条新链接。" : `第 ${i + 1} 张没传上（${e.message}）`, 4000); break; }
     }
     if (ok) { const k = `${d.date}/${p}`, x = pend[k] || {};
@@ -292,8 +304,10 @@ async function shrink(file) {   // screenshots → JPEG, long side at most 2200 
 function boot() {
   token = (location.hash.match(/[#&]k=([\w-]+)/) || [])[1] || localStorage.getItem("ds-token") || "";
   if (!token) return setup();
-  $("#app").innerHTML = `<header><h1>发片清单</h1></header><div class="card empty">加载中…</div>`;
-  load();
+  $("#app").innerHTML = `<header><h1>${TITLE}</h1></header><div class="card empty">加载中…</div>`;
+  const owner = location.hash === "#owner";   // from the review page with the key already here: show both links straight away
+  if (owner) localStorage.setItem("ds-owner", "1");
+  load().then(() => owner && $("#olinkbtn") && $("#olinkbtn").click());
   clearInterval(loadT); loadT = setInterval(() => !document.hidden && !$(".sheet") && load(), 90e3);
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && token && !$(".sheet")) load(); });
