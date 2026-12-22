@@ -24,13 +24,22 @@ header h1{font-size:21px;margin:0 auto 0 0;letter-spacing:.5px;white-space:nowra
 .hbtn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .hbtn.plain{border:0;background:none;color:var(--sub)}
 @media(max-width:400px){header{gap:5px}.hbtn{padding:6px 8px}.hbtn.plain{padding:6px 2px}}
-.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;margin:0 -14px;padding-inline:14px}
+/* the date strip (12-22, user: 「一次最多显示4个 … 没办法左右滑动」): small cards, ‹ › at the ends, wheel / drag on a computer */
+.dayswrap{position:relative;margin:0 -14px}
+.days{display:flex;gap:6px;overflow-x:auto;padding:1px 14px 6px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-user-select:none;user-select:none}
 .days::-webkit-scrollbar{display:none}
-.day{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:7px 11px;cursor:pointer;text-align:left;font:inherit;color:inherit;max-width:190px}
-.day b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day{flex:0 0 auto;width:112px;border:1px solid var(--line);background:var(--card);border-radius:11px;padding:6px 9px 7px;cursor:pointer;text-align:left;font:inherit;color:inherit;-webkit-user-drag:none}
+.day .d{display:block;font-size:13.5px;font-weight:700;white-space:nowrap;line-height:1.3}
+.day .d em{font-style:normal;font-size:11px;color:var(--accent);margin-left:3px}
+.day.today .d{color:var(--blue)}
+.day .g{display:block;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
 .day[aria-current=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
-.dots{display:flex;gap:4px;margin-top:4px}
-.dots i{width:9px;height:9px;border-radius:50%;background:#d6d3cc;display:block}
+.dots{display:flex;gap:3px;margin-top:5px}
+.dots i{flex:1;height:4px;border-radius:2px;background:#d6d3cc;display:block}
+.darr{position:absolute;top:0;bottom:6px;width:44px;border:0;margin:0;font:inherit;font-size:28px;line-height:1;color:var(--ink);cursor:pointer;display:none;z-index:3}
+.darr.l{left:0;padding:0 0 4px 6px;text-align:left;background:linear-gradient(90deg,var(--bg) 50%,rgba(246,245,242,0))}
+.darr.r{right:0;padding:0 6px 4px 0;text-align:right;background:linear-gradient(270deg,var(--bg) 50%,rgba(246,245,242,0))}
+.darr.on{display:block}
 i.ok,.dot.ok{background:var(--ok)}i.w,.dot.w{background:var(--blue)}i.e,.dot.e{background:var(--red)}i.p,.dot.p{background:#d6d3cc}
 .pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:#eee;color:var(--sub);white-space:nowrap}
 .pill.ok{background:var(--okbg);color:#0d7a43}.pill.w{background:var(--bluebg);color:var(--blue)}.pill.e{background:var(--redbg);color:var(--red)}.pill.p{background:var(--warnbg);color:var(--warn)}
@@ -280,17 +289,40 @@ function route() {
 window.addEventListener("hashchange", () => { closeSheets(); const h = location.hash.slice(1); if (h !== `${cur}/${lang}` || !meta) route(); });
 navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.open) { location.href = e.data.open; } });
 
+// The date strip: keep where it was scrolled across redraws, but always show the open day; ‹ › when there is more;
+// on a computer the mouse wheel and dragging move it sideways too (a mouse cannot swipe).
+let stripX = null;
+function wireStrip() {
+  const s = $("#days"), l = $("#stripL"), r = $("#stripR"), c = s.querySelector('[aria-current="true"]');
+  const arrows = () => { const m = s.scrollWidth - s.clientWidth; l.classList.toggle("on", s.scrollLeft > 2); r.classList.toggle("on", s.scrollLeft < m - 2); };
+  if (stripX !== null) s.scrollLeft = stripX;
+  if (c && (stripX === null || c.offsetLeft < s.scrollLeft + 30 || c.offsetLeft + c.offsetWidth > s.scrollLeft + s.clientWidth - 30))
+    s.scrollLeft = c.offsetLeft - (s.clientWidth - c.offsetWidth) / 2;
+  stripX = s.scrollLeft; arrows();
+  s.onscroll = () => { stripX = s.scrollLeft; arrows(); };
+  l.onclick = () => s.scrollBy({left: -s.clientWidth * .7, behavior: "smooth"});
+  r.onclick = () => s.scrollBy({left: s.clientWidth * .7, behavior: "smooth"});
+  s.onwheel = e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && s.scrollWidth > s.clientWidth) { s.scrollLeft += e.deltaY; e.preventDefault(); } };
+  let drag = null;
+  s.onpointerdown = e => { if (e.pointerType === "mouse" && e.button === 0) drag = {x: e.clientX, left: s.scrollLeft, moved: false}; };
+  s.onpointermove = e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 6) drag.moved = true; if (drag.moved) s.scrollLeft = drag.left - dx; };
+  s.onpointerup = s.onpointerleave = () => { if (drag?.moved) s.dataset.dragged = "1"; drag = null; };
+  s.addEventListener("click", e => { if (s.dataset.dragged) { delete s.dataset.dragged; e.stopPropagation(); e.preventDefault(); } }, true);   // a drag is not a tap
+}
 function shell(view = "day") {
   $("#app").innerHTML = `
   <header><h1>日更审片</h1><button class="hbtn" id="bell">🔕 开通知</button>
     <a class="hbtn ${view === "chat" ? "on" : ""}" id="chatbtn" href="#chat">对话</a><a class="hbtn ${view === "data" ? "on" : ""}" href="#data">数据</a><button class="hbtn plain" id="gear">换钥匙</button></header>
-  <nav class="days" id="days"></nav>
+  <div class="dayswrap"><button class="darr l" id="stripL" aria-label="往前看">‹</button><nav class="days" id="days"></nav><button class="darr r" id="stripR" aria-label="往后看">›</button></div>
   <main id="main"></main>`;
   $("#gear").onclick = () => { localStorage.removeItem("dd-token"); token = ""; setup(); };
-  $("#days").innerHTML = days.map(d => `<button class="day" data-d="${d.date}" aria-current="${view === "day" && d.date === cur}">
-     <b>${md(d.date)} · ${esc(d.game)}</b>
+  const today = localISO().slice(0, 10);
+  $("#days").innerHTML = days.map(d => `<button class="day ${d.date.slice(0, 10) === today ? "today" : ""}" data-d="${d.date}" aria-current="${view === "day" && d.date === cur}" title="${esc(md(d.date) + " · " + d.game)}">
+     <span class="d">${d.date.slice(0, 10) === today ? "今天" : `${+d.date.slice(5, 7)}月${+d.date.slice(8, 10)}日`}${d.date.endsWith("b") ? "<em>加更</em>" : ""}</span>
+     <span class="g">${esc(d.game)}</span>
      <span class="dots">${LANGS.map(([k]) => d.review?.[k] ? `<i class="${RS[d.review[k]]?.[1] || "p"}" title="${LNAME[k]}"></i>` : "").join("")}</span></button>`).join("");
   $$(".day").forEach(b => b.onclick = () => { location.hash = b.dataset.d; });
+  wireStrip();
   pushButton(); chatBadge();
 }
 
