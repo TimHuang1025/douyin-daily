@@ -19,13 +19,21 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-s
 header{display:flex;align-items:center;gap:8px;margin:4px 0 12px}
 header h1{font-size:21px;margin:0 auto 0 0;white-space:nowrap}
 .hbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;font:inherit;font-size:13px;padding:6px 11px;cursor:pointer;white-space:nowrap}
-.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;margin:0 -14px;padding-inline:14px}
+.dayswrap{position:relative;margin:0 -14px}
+.days{display:flex;gap:6px;overflow-x:auto;padding:1px 14px 6px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-user-select:none;user-select:none}
 .days::-webkit-scrollbar{display:none}
-.day{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:7px 11px;cursor:pointer;text-align:left;font:inherit;color:inherit;max-width:200px}
-.day b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.day small{font-size:12px;color:var(--sub)}
+.day{flex:0 0 auto;width:112px;border:1px solid var(--line);background:var(--card);border-radius:11px;padding:6px 9px 7px;cursor:pointer;text-align:left;font:inherit;color:inherit;-webkit-user-drag:none}
+.day .d{display:block;font-size:13.5px;font-weight:700;white-space:nowrap;line-height:1.3}
+.day .d em{font-style:normal;font-size:11px;color:#fe2c55;margin-left:3px}
+.day.today .d{color:#2459c6}
+.day .g{display:block;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.day small{display:block;font-size:11.5px;color:var(--warn);white-space:nowrap;line-height:1.35;margin-top:2px}
 .day[aria-current=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 .day.done small{color:var(--ok);font-weight:600}
+.darr{position:absolute;top:0;bottom:6px;width:44px;border:0;margin:0;font:inherit;font-size:28px;line-height:1;color:var(--ink);cursor:pointer;display:none;z-index:3}
+.darr.l{left:0;padding:0 0 4px 6px;text-align:left;background:linear-gradient(90deg,var(--bg) 50%,rgba(246,245,242,0))}
+.darr.r{right:0;padding:0 6px 4px 0;text-align:right;background:linear-gradient(270deg,var(--bg) 50%,rgba(246,245,242,0))}
+.darr.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
 .card h2{font-size:19px;margin:0}.card h3{font-size:16px;margin:0 0 6px}
 .muted{color:var(--sub);font-size:14px}.small{font-size:13px}
@@ -175,16 +183,42 @@ async function load() {
 }
 const nDone = d => PLATS.filter(p => d.posts?.[p] && d.posted[p]).length;
 const nAll = d => PLATS.filter(p => d.posts?.[p]).length;
+// The date strip (12-22, same as the review page): keep where it was scrolled across redraws, but always show the open day;
+// ‹ › when there is more; on a computer the mouse wheel and dragging move it sideways too (a mouse cannot swipe).
+let stripX = null;
+function wireStrip() {
+  const s = $("#days"), l = $("#stripL"), r = $("#stripR"), c = s.querySelector('[aria-current="true"]');
+  const arrows = () => { const m = s.scrollWidth - s.clientWidth; l.classList.toggle("on", s.scrollLeft > 2); r.classList.toggle("on", s.scrollLeft < m - 2); };
+  if (stripX !== null) s.scrollLeft = stripX;
+  if (c && (stripX === null || c.offsetLeft < s.scrollLeft + 30 || c.offsetLeft + c.offsetWidth > s.scrollLeft + s.clientWidth - 30))
+    s.scrollLeft = c.offsetLeft - (s.clientWidth - c.offsetWidth) / 2;
+  stripX = s.scrollLeft; arrows();
+  s.onscroll = () => { stripX = s.scrollLeft; arrows(); };
+  l.onclick = () => s.scrollBy({left: -s.clientWidth * .7, behavior: "smooth"});
+  r.onclick = () => s.scrollBy({left: s.clientWidth * .7, behavior: "smooth"});
+  s.onwheel = e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && s.scrollWidth > s.clientWidth) { s.scrollLeft += e.deltaY; e.preventDefault(); } };
+  let drag = null;
+  s.onpointerdown = e => { if (e.pointerType === "mouse" && e.button === 0) drag = {x: e.clientX, left: s.scrollLeft, moved: false}; };
+  s.onpointermove = e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 6) drag.moved = true; if (drag.moved) s.scrollLeft = drag.left - dx; };
+  s.onpointerup = s.onpointerleave = () => { if (drag?.moved) s.dataset.dragged = "1"; drag = null; };
+  s.addEventListener("click", e => { if (s.dataset.dragged) { delete s.dataset.dragged; e.stopPropagation(); e.preventDefault(); } }, true);   // a drag is not a tap
+}
 function draw() {
   const list = days.map(merged);
   if (!list.length) {
     $("#app").innerHTML = head() + `<div class="card empty">现在没有要发的片子。<br>号主审过以后会出现在这里。</div>`;
     return wireHead();
   }
-  if (!cur || !list.find(d => d.date === cur)) cur = ([...list].reverse().find(d => nDone(d) < nAll(d)) || list[0]).date;
-  const d = list.find(x => x.date === cur);
+  // open on today's video (or the next one not done yet), like the review page; until 12-22 it opened on the oldest day not
+  // fully marked, which was always 12-08 (抖音 is seldom marked 发了, so every day stays at 3/4)
+  const today0 = localISO().slice(0, 10), up = [...list].reverse();
+  if (!cur || !list.find(d => d.date === cur)) cur = (up.find(d => d.date.slice(0, 10) >= today0 && nDone(d) < nAll(d)) || up.find(d => nDone(d) < nAll(d)) || list[0]).date;
+  const d = list.find(x => x.date === cur), today = localISO().slice(0, 10);
   $("#app").innerHTML = head() + `
-    <div class="days">${list.map(x => `<button class="day ${nDone(x) === nAll(x) ? "done" : ""}" data-d="${x.date}" aria-current="${x.date === cur}"><b>${esc(x.game)}</b><small>${md(x.date)}发 · ${nDone(x) === nAll(x) ? "都发了 ✓" : `发了 ${nDone(x)}/${nAll(x)}`}</small></button>`).join("")}</div>
+    <div class="dayswrap"><button class="darr l" id="stripL" aria-label="往前看">‹</button><nav class="days" id="days">${list.map(x => `<button class="day ${nDone(x) === nAll(x) ? "done" : ""} ${x.date.slice(0, 10) === today ? "today" : ""}" data-d="${x.date}" aria-current="${x.date === cur}" title="${esc(md(x.date) + "发 · " + x.game)}">
+      <span class="d">${x.date.slice(0, 10) === today ? "今天" : `${+x.date.slice(5, 7)}月${+x.date.slice(8, 10)}日`}${x.date.endsWith("b") ? "<em>加更</em>" : ""}</span>
+      <span class="g">${esc(x.game)}</span>
+      <small>${nDone(x) === nAll(x) ? "都发了 ✓" : `发了 ${nDone(x)}/${nAll(x)}`}</small></button>`).join("")}</nav><button class="darr r" id="stripR" aria-label="往后看">›</button></div>
     <div class="card">
       <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><h2>${esc(d.game)}</h2><span class="muted small">${md(d.date)}发${d.mine ? " · 真人配音" : ""}</span></div>
       ${d.date.endsWith("b") ? `<p class="muted small" style="margin:4px 0 0">这条是当天第二条：跟另一条隔开几个小时发，${EN ? "比如台北时间早上 5 点前后" : "比如中午 12 点"}。</p>` : ""}
@@ -194,6 +228,7 @@ function draw() {
     ${PLATS.filter(p => d.posts?.[p]).map(p => plat(d, p)).join("")}`;
   wireHead();
   $$(".day").forEach(b => b.onclick = () => { cur = b.dataset.d; draw(); window.scrollTo({top: 0}); });
+  wireStrip();
   loadVideo(d);
   $("#dl").onclick = async () => { await loadVideo(d); blobs[d.date] && save(blobs[d.date], `${d.date}_${d.game}.mp4`); };
   $("#dlc").onclick = async () => { try { const b = await gh(`${PRE}days/${d.date}/cover.jpg?ref=main`, {progress: () => {}}); save(URL.createObjectURL(b), `${d.date}_${d.game}_封面.jpg`); } catch (e) { toast("封面下载失败"); } };
