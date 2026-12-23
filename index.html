@@ -131,6 +131,45 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .drow .dp{font-weight:600}.drow .dp a{color:inherit}.drow .dd{font-size:13px;color:var(--sub)}.drow .why{color:var(--sub)}
 .dfold{font-size:13px;color:var(--sub);padding:9px 0 0;margin-top:10px;border-top:1px solid var(--line)}
 .drow .dv{font-size:16px;font-variant-numeric:tabular-nums;text-align:right;min-width:3ch}
+/* 数据 dashboard (12-24) */
+.todo{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.5}.todo>div{flex:1;min-width:0}.todo span{color:var(--sub)}
+.hl{font-size:16px;font-weight:600;line-height:1.5;margin:4px 2px 2px}.hl small{display:block;font-size:12px;color:var(--sub);font-weight:400;margin-top:2px}
+.alert{display:flex;align-items:center;gap:8px;background:#fffaf0;border:1px solid #f3c98b;border-radius:12px;padding:9px 12px;font-size:14px;margin:8px 0 0;color:inherit;text-decoration:none}
+.alert b{margin-left:auto;font-weight:500;color:var(--sub);font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 11px;min-width:0}
+.tile .tl{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .tv{font-size:25px;font-weight:700;line-height:1.2;margin-top:3px;white-space:nowrap}
+.tile .td{font-size:12px;margin-top:3px;color:var(--sub);line-height:1.3}
+.upg{color:#006c10!important;font-weight:600}.dn{color:#c22!important;font-weight:600}
+.dash>.card{margin-top:10px}
+.ch{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.ch h3{margin:0;font-size:16px}.ch>span{font-size:12px;color:var(--sub);text-align:right}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;font-size:13px;align-items:center}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}.legend b{font-weight:600;margin-left:5px;font-variant-numeric:tabular-nums}
+.chart{position:relative;margin-top:10px;touch-action:pan-y}.chart svg{display:block;width:100%;overflow:visible;-webkit-user-select:none;user-select:none}
+.chart .ax{font-size:11px;fill:#666;font-variant-numeric:tabular-nums}.chart .vl{font-size:11px;font-weight:700;fill:var(--ink)}
+.chart .hit{outline:none;cursor:pointer}.chart .dcol{transition:opacity .12s}
+.ctip{position:absolute;color:var(--ink);pointer-events:none;background:#fff;border:1px solid rgba(11,11,11,.1);box-shadow:0 4px 16px rgba(0,0,0,.12);border-radius:10px;padding:8px 10px;font-size:13px;z-index:5;display:none;white-space:nowrap}
+.ctip .tt{font-weight:700;margin-bottom:3px}.ctip .tr{display:flex;align-items:center;gap:7px;line-height:1.55}
+.ctip .tr i{width:12px;height:3px;border-radius:2px;display:inline-block}.ctip .tr b{min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}.ctip .tr span{color:var(--sub)}
+.tview{margin-top:8px}.tview table{margin-top:6px;font-size:13px}
+.foot{font-size:12px;color:var(--sub);margin:8px 0 0;line-height:1.5}
+.vrows{margin-top:6px}
+.vrow{border-top:1px solid var(--line)}.vrow:first-child{border-top:0}
+.vrow>summary{list-style:none;cursor:pointer;padding:9px 0 9px}.vrow>summary::-webkit-details-marker{display:none}
+.vtop{display:flex;align-items:baseline;gap:6px}
+.vname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.vname em{font-style:normal;color:var(--sub);font-size:12px;margin-right:5px}
+.vtot{font-weight:700;font-variant-numeric:tabular-nums;font-size:15px;min-width:3ch;text-align:right}
+.vtag{font-size:11px;color:var(--blue);background:var(--bluebg);border-radius:6px;padding:1px 6px;white-space:nowrap;align-self:center}.vtag.best{color:var(--ink);background:#efede7}
+.vbar{display:flex;gap:2px;height:10px;margin-top:6px;position:relative}.vbar span{height:100%;flex:0 0 auto}.vbar span:last-of-type{border-radius:0 4px 4px 0}
+.vbar .avg{position:absolute;top:-4px;height:18px;width:1.5px;margin-left:-.75px;background:repeating-linear-gradient(#666 0 4px,transparent 4px 7px)}
+.vrow.young .vbar span{opacity:.55}
+.vnone{font-size:12px;color:var(--sub);margin-top:3px}
+.vrow[open]>summary .vname{white-space:normal}.vdet{padding:0 0 10px}
+.frows{margin-top:8px;display:grid;grid-template-columns:max-content minmax(0,1fr) auto 3ch;gap:8px 10px;align-items:center;font-size:14px}.frow{display:contents}
+.frow .fn{white-space:nowrap}.frow .fbar{height:10px;display:block}.frow .fbar span{display:block;height:100%;border-radius:0 4px 4px 0}
+.frow b{text-align:right;font-variant-numeric:tabular-nums}.frow .fd{font-size:12px;color:var(--sub)}
+@media (max-width:380px){.tile .tv{font-size:21px}.tile{padding:9px}}
 .hbtn .badge{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:4px;vertical-align:2px}
 .chatwrap{max-width:760px;margin:0 auto}
 .thread{display:flex;flex-direction:column;gap:10px;padding:2px 0 calc(24px + env(safe-area-inset-bottom))}
@@ -672,10 +711,85 @@ async function openData() {
   rep = await tryJSON("reports/latest.json", null);
   drawData();
 }
+// 数据 tab (12-24, user: 「把数据页面做的更容易一眼看过去 看懂」): a dashboard on top, details folded underneath.
+// Order follows what creator dashboards lead with (YouTube Studio / TikTok Studio: views and followers against "usual",
+// then the trend, then each video): one sentence, three number tiles, views per day (columns stacked by language),
+// one bar per video (tap for every platform), followers per account, then what needs the user.
+// One colour per language everywhere on this tab (dataviz skill palette slots 1-4, validated for colour blindness 12-24;
+// three are pale on white, so names always sit beside them and every chart has its numbers in text too).
+const LC = {tw: "#257de0", en: "#f47230", es: "#00b894", zh: "#f2a600"};
+const LORD = ["tw", "en", "es", "zh"];   // stack order bottom → top = the validated slot order
+const FNAME = k => { const [p, l] = k.split("/"); return p === "bilibili" ? "B站" : `${PSHORT[p] || p} ${LNAME[l] || l}`; };
+const axfmt = v => v >= 10000 ? (v / 10000) + "万" : v.toLocaleString("en-US");
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1)))); return [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= raw) || p * 10; }
+function pctTxt(now, base) {   // "↑61%" against a base; null when there is no base
+  if (!base) return null; const p = Math.round((now - base) * 100 / base);
+  return Math.abs(p) < 10 ? {t: "跟前几天差不多", c: ""} : {t: `${p > 0 ? "↑" : "↓"} ${Math.abs(p)}%`, c: p > 0 ? "upg" : "dn"};
+}
+
+function dailyChart(box, D, updated) {   // views gained per day, columns stacked by language (+ tooltip on tap / hover)
+  const days = D.filter(d => !d.partial || LORD.some(k => d.by[k] > 0));
+  const W = Math.max(280, box.clientWidth), H = 178, L = 44, R = 4, T = 20, B = 22, pw = W - L - R, ph = H - T - B;
+  const tot = d => LORD.reduce((a, k) => a + (d.by[k] || 0), 0);
+  const max = Math.max(1, ...days.map(tot)), step = niceStep(max / 3), top = Math.ceil(max / step) * step;
+  const y = v => T + ph - v / top * ph, band = pw / days.length, bw = Math.min(24, band * .62);
+  const lastFull = days.map(d => !d.partial).lastIndexOf(true), maxI = days.map(tot).indexOf(max);
+  let s = "";
+  for (let v = 0; v <= top + 1e-9; v += step)
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? "#e7e7e7" : "#c2c2c2"}" stroke-width="1"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="ax">${axfmt(v)}</text>`;
+  const every = band < 26 ? 2 : 1;
+  days.forEach((d, i) => {
+    const x = L + band * i + (band - bw) / 2, segs = LORD.filter(k => d.by[k] > 0);
+    let acc = 0, g = "";
+    segs.forEach((k, j) => {
+      const yb = y(acc) - (j ? 1 : 0), yt = y(acc += d.by[k]) + (j < segs.length - 1 ? 1 : 0), h = yb - yt;
+      if (h < .6) return;
+      if (j < segs.length - 1) g += `<rect x="${x}" y="${yt}" width="${bw}" height="${h}" fill="${LC[k]}"/>`;
+      else { const r = Math.min(4, h, bw / 2); g += `<path d="M${x},${yb}V${yt + r}Q${x},${yt} ${x + r},${yt}H${x + bw - r}Q${x + bw},${yt} ${x + bw},${yt + r}V${yb}Z" fill="${LC[k]}"/>`; }
+    });
+    s += `<g class="dcol" data-i="${i}" ${d.partial ? 'opacity=".45"' : ""}>${g}</g>`;
+    if (i === lastFull || i === maxI) s += `<text x="${x + bw / 2}" y="${y(tot(d)) - 6}" text-anchor="middle" class="vl">${fmt(tot(d))}</text>`;
+    const lab = d.partial ? "今天" : i === lastFull && d.date === new Date(Date.now() - 864e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10) ? "昨天"
+      : (i === 0 ? `${+d.date.slice(5, 7)}/` : "") + (+d.date.slice(8, 10));
+    if ((days.length - 1 - i) % every === 0 || i === 0) s += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" class="ax">${lab}</text>`;
+    s += `<rect class="hit" data-i="${i}" x="${L + band * i}" y="${T - 14}" width="${band}" height="${ph + 14 + B}" fill="transparent" tabindex="0"/>`;
+  });
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="每天新增播放，按语言叠起来">${s}</svg><div class="ctip"></div>`;
+  const tip = $(".ctip", box), cols = [...box.querySelectorAll(".dcol")];
+  const show = i => {
+    const d = days[i]; cols.forEach((c, j) => c.style.opacity = j === +i ? "" : ".3");
+    tip.textContent = "";
+    const h = document.createElement("div"); h.className = "tt";
+    h.textContent = `${+d.date.slice(5, 7)}月${+d.date.slice(8, 10)}日${d.partial ? `（今天到 ${hm(updated).slice(6)}）` : ""} · ${fmt(tot(d))}`; tip.appendChild(h);
+    [...LORD].reverse().forEach(k => {
+      const r = document.createElement("div"); r.className = "tr";
+      const key = document.createElement("i"); key.style.background = LC[k];
+      const b = document.createElement("b"); b.textContent = fmt(d.by[k] || 0);
+      const n = document.createElement("span"); n.textContent = LNAME[k] + (k === "zh" ? "（B站）" : "（YouTube）");
+      r.append(key, b, n); tip.appendChild(r);
+    });
+    tip.style.display = "block";
+    const cx = L + band * i + band / 2, tw = tip.offsetWidth;
+    tip.style.left = Math.max(0, Math.min(W - tw, cx - tw / 2)) + "px"; tip.style.top = "-6px"; tip.style.transform = "translateY(-100%)";
+  };
+  const hide = () => { tip.style.display = "none"; cols.forEach((c, j) => c.style.opacity = days[j].partial ? ".45" : ""); };
+  box.querySelectorAll(".hit").forEach(h => {
+    h.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") show(h.dataset.i); });
+    h.addEventListener("pointerdown", () => show(h.dataset.i));
+    h.addEventListener("focus", () => show(h.dataset.i));
+    h.addEventListener("blur", hide);
+  });
+  box.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hide(); });
+  document.addEventListener("pointerdown", e => { if (!box.contains(e.target)) hide(); }, {once: true, capture: true});
+  cols.forEach((c, j) => c.style.opacity = days[j].partial ? ".45" : "");
+  return days;
+}
+
 function drawData() {
   const r = rep;
   if (!r) { $("#main").innerHTML = `<div class="card"><h3>还没有数据报告</h3><p class="muted">每天凌晨出片后生成一份，白天每 3 小时更新。</p></div>`; return; }
-  const H = r.health || [], bad = H.filter(h => !h.ok), W = r.weekly, D = r.days || [];
+  const H = r.health || [], bad = H.filter(h => !h.ok), W = r.weekly, D = r.days || [], O = r.overview, K = O?.kpis || {};
+  const today = localISO().slice(0, 10), yday = new Date(Date.now() - 864e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   const row = (d, lang, it) => {
     const name = it.link ? `<a href="${esc(it.link)}" target="_blank" rel="noopener">${PSHORT[it.platform]}</a>` : PSHORT[it.platform];
     const bits = [it.likes != null ? `${fmt(it.likes)} 赞` : "", it.comments != null ? `${fmt(it.comments)} 评论` : "", it.shares != null ? `${fmt(it.shares)} 分享` : "",
@@ -693,23 +807,82 @@ function drawData() {
     return full.map(L => `<div class="dlang">${LNAME[L.lang]}</div>` + L.items.map(it => row(d, L.lang, it)).join("")).join("") +
       Object.entries(folded).map(([why, ns]) => `<div class="dfold">${ns.join("、")}：${esc(why)}</div>`).join("");
   };
-  $("#main").innerHTML = `<div class="dwrap">
-    <div class="oneline">${esc(r.headline || r.line || "")}<div class="small muted">更新于 ${hm(r.updated)} · 白天每 3 小时更新</div></div>
-    ${D.length ? D.map(d => `<section class="card dcard">
-      <div class="dhead"><div><h3>${md(d.date)}《${esc(d.game)}》</h3>${d.best ? `<div class="small muted">${PSHORT[d.best.platform]} ${LNAME[d.best.lang]} 最多</div>` : ""}</div>
-        <div class="dtot"><b>${d.total ? fmt(d.total) : "—"}</b><span>${d.total ? "播放（拉得到的）" : "还没有播放数"}</span>${d.d24 ? `<span class="up">24 小时 +${fmt(d.d24)}</span>` : ""}</div></div>
-      ${langs(d)}</section>`).join("") : `<div class="card"><p class="muted">下次更新后这里按每天的片子显示。</p></div>`}
-    ${W ? `<details class="card" style="margin-top:14px"><summary class="sumh"><b>上周汇总</b> <span class="muted small">${esc(W.from.slice(5))} ~ ${esc(W.to.slice(5))}</span></summary>
+
+  // ---- what needs the user: Mac checks + per-video problems, grouped ----
+  const fixes = [], failed = {}, unmarked = {};
+  D.forEach(d => d.langs.forEach(L => L.items.forEach(it => {
+    const who = `${md(d.date)}${L.lang === "zh" ? "" : " " + LNAME[L.lang]}`;
+    if (it.fix) fixes.push(`<div class="todo"><div><b>${PSHORT[it.platform]} 没贴链接</b> <span>${esc(md(d.date))}《${esc(d.game)}》</span></div><button class="btn sm" data-link="${d.date}|${L.lang}|${it.platform}|${esc(it.posted_t || "")}">补链接</button></div>`);
+    if (it.why === "没发出去") (failed[it.platform] ||= []).push(who);
+    if (it.why === "没点「发好了」") (unmarked[`${it.platform}/${L.lang}`] ||= []).push(md(d.date));
+  })));
+  const line = (what, detail, btn = "") => `<div class="todo"><div><b>${esc(what)}</b> <span>${esc(detail)}</span></div>${btn}</div>`;
+  const todo = [
+    ...bad.map(h => line(h.what, h.detail || "")),
+    ...Object.entries(failed).map(([p, w]) => line(`${PSHORT[p]} 有 ${w.length} 条没发出去`, `Mac 自动发失败：${w.slice(0, 3).join("、")}${w.length > 3 ? ` 等` : ""}`)),
+    ...Object.entries(unmarked).filter(([, w]) => w.length >= 3).map(([k, w]) => line(`${FNAME(k)} 最近 ${w.length} 条没点「发好了」`, `${w.slice(-1)[0]} 到 ${w[0]}。发了的话在审片页点一下，才有数据`)),
+    ...fixes];
+
+  // ---- the three tiles ----
+  const Y = K.yesterday, Wk = K.week, F = K.followers;
+  const tile = (label, value, delta) => `<div class="tile"><div class="tl">${label}</div><div class="tv">${value}</div><div class="td ${delta?.c || ""}">${delta?.t || "&nbsp;"}</div></div>`;
+  const yd = Y ? pctTxt(Y.views, Y.avg) : null;
+  const tiles = O ? `<div class="tiles">
+    ${tile(Y && Y.date === yday ? "昨天播放" : Y ? `${md(Y.date)}播放` : "昨天播放", Y ? fmt(Y.views) : "—", yd && {t: yd.c ? `比前几天 ${yd.t}` : yd.t, c: yd.c})}
+    ${tile(`最近 ${Wk?.days || 7} 天播放`, Wk ? fmt(Wk.views) : "—", Wk?.prev ? (p => p && {t: p.c ? `比再前 7 天 ${p.t}` : p.t, c: p.c})(pctTxt(Wk.views, Wk.prev)) : {t: "YouTube + B站"})}
+    ${tile("粉丝", F ? fmt(F.total) : "—", F?.d7 != null ? {t: `这周 ${F.d7 >= 0 ? "+" : ""}${F.d7}`, c: F.d7 > 0 ? "upg" : ""} : F?.d1 != null ? {t: `昨天起 ${F.d1 >= 0 ? "+" : ""}${F.d1}`, c: F.d1 > 0 ? "upg" : ""} : {t: "今天开始每天记"})}
+  </div>` : "";
+
+  // ---- views per day ----
+  const DL = O?.daily || [];
+  const last7 = DL.filter(d => !d.partial).slice(-7), sum7 = k => last7.reduce((a, d) => a + (d.by[k] || 0), 0);
+  const dayCard = DL.length ? `<section class="card"><div class="ch"><h3>每天新增播放</h3><span>点柱子看每个语言</span></div>
+    <div class="legend"><span class="muted small">最近 7 天：</span>${LORD.map(k => `<span><i style="background:${LC[k]}"></i>${LNAME[k]}${k === "zh" ? " B站" : ""}<b>${fmt(sum7(k))}</b></span>`).join("")}</div>
+    <div class="chart" id="dchart"></div>
+    <details class="tview"><summary class="small muted">看每天的数字</summary><table><tr><th>日期</th>${LORD.map(k => `<th class="n">${LNAME[k]}</th>`).join("")}<th class="n">合计</th></tr>
+      ${[...DL].reverse().filter(d => !d.partial || LORD.some(k => d.by[k])).map(d => `<tr><td>${+d.date.slice(5, 7)}月${+d.date.slice(8, 10)}日${d.partial ? "（到现在）" : ""}</td>${LORD.map(k => `<td class="n">${fmt(d.by[k] || 0)}</td>`).join("")}<td class="n"><b>${fmt(LORD.reduce((a, k) => a + (d.by[k] || 0), 0))}</b></td></tr>`).join("")}</table></details>
+    <p class="foot">只算拉得到的：YouTube 三个号 + B站。抖音、快手、小红书要登录，IG 只给赞数，这几个在各自 App 里看。</p></section>` : "";
+
+  // ---- one bar per video ----
+  const vt = d => { const by = {}; d.langs.forEach(L => L.items.forEach(it => { if (it.views != null) by[L.lang] = (by[L.lang] || 0) + it.views; })); return by; };
+  const vids = D.map(d => ({d, by: vt(d), young: d.date.slice(0, 10) >= yday}));
+  const vmax = Math.max(1, ...vids.map(v => v.d.total || 0));
+  const grown = vids.filter(v => !v.young && v.d.total), avg = grown.length >= 3 ? Math.round(grown.reduce((a, v) => a + v.d.total, 0) / grown.length) : null;
+  const best = grown.length ? grown.reduce((a, v) => v.d.total > a.d.total ? v : a) : null;
+  const reason = d => { const w = d.langs.flatMap(L => L.items).map(it => it.why).filter(x => x && x !== "在 App 里看"); return w.find(x => /自动发/.test(x)) ? "等 Mac 自动发：" + w.find(x => /自动发/.test(x)) : w[0] || "还没有拉得到的播放数"; };
+  const vidCard = vids.length ? `<section class="card"><div class="ch"><h3>每条片子的播放</h3><span>${avg ? `虚线 = 平均每条 ${fmt(avg)}` : "点一条看每个平台"}</span></div>
+    <div class="vrows">${vids.map(v => `<details class="vrow ${v.young ? "young" : ""}"><summary>
+      <div class="vtop"><span class="vname"><em>${esc(md(v.d.date))}</em>${esc(v.d.game)}</span>${v === best ? `<span class="vtag best">最好</span>` : ""}${v.young && v.d.total ? `<span class="vtag">刚发，还在涨</span>` : ""}<b class="vtot">${v.d.total ? fmt(v.d.total) : "—"}</b></div>
+      ${v.d.total ? `<div class="vbar">${(ks => ks.map(k => `<span style="width:calc((100% - ${(ks.length - 1) * 2}px) * ${(v.by[k] / vmax).toFixed(4)});background:${LC[k]}"></span>`).join(""))(LORD.filter(k => v.by[k]))}${avg ? `<i class="avg" style="left:${(avg / vmax * 100).toFixed(2)}%"></i>` : ""}</div>`
+        : `<div class="vnone">${esc(reason(v.d))}</div>`}
+      </summary><div class="vdet">${langs(v.d)}</div></details>`).join("")}</div>
+    <p class="foot">点一条看每个平台的播放、赞和评论。</p></section>` : "";
+
+  // ---- followers ----
+  const FN = O?.followers?.now || {}, fk = Object.keys(FN).sort((a, b) => FN[b] - FN[a]), fmax = Math.max(1, ...Object.values(FN));
+  const fd = O?.followers?.d7 && Object.keys(O.followers.d7).length ? [O.followers.d7, "这周"] : O?.followers?.d1 && Object.keys(O.followers.d1).length ? [O.followers.d1, "昨天起"] : null;
+  const folCard = fk.length ? `<section class="card"><div class="ch"><h3>粉丝在哪个号</h3><span>一共 ${fmt(F?.total)}</span></div>
+    <div class="frows">${fk.map(k => { const lang = k.split("/")[1], dd = fd?.[0][k]; return `<div class="frow"><span class="fn">${esc(FNAME(k))}</span><span class="fbar"><span style="width:${Math.max(FN[k] / fmax * 100, FN[k] ? 1.5 : 0)}%;background:${LC[lang] || "#999"}"></span></span><b>${fmt(FN[k])}</b><span class="fd ${dd > 0 ? "upg" : ""}">${dd ? (dd > 0 ? "+" : "") + dd : ""}</span></div>`; }).join("")}</div>
+    <p class="foot">${fd ? `右边小字 = ${fd[1]}多了几个。` : `从 ${esc(md(O.followers.since || today))}开始每天记一次，之后这里会显示每天、每周多了几个。`}抖音、快手、小红书的粉丝在各自 App 里看。</p></section>` : "";
+
+  $("#main").innerHTML = `<div class="dwrap dash">
+    <div class="hl">${esc(O?.headline || r.headline || r.line || "")}<small>更新于 ${hm(r.updated)} · 白天每 3 小时更新</small></div>
+    ${todo.length ? `<a class="alert" href="#todo" id="toTodo">⚠️ ${todo.length} 件事要你看<b>看 ↓</b></a>` : ""}
+    ${tiles}${dayCard}${vidCard}${folCard}
+    <section class="card" id="todo"><h3>${todo.length ? `⚠️ ${todo.length} 件事要你看` : "✓ 没有要你处理的"}</h3>${todo.join("")}
+      <details style="margin-top:6px"><summary class="small muted">Mac 的全部检查（${H.length}）</summary>${H.map(h => `<div class="small" style="padding:3px 0">${h.ok ? "✓" : "⚠️"} ${esc(h.what)}：<span class="muted">${esc(h.detail || "")}</span></div>`).join("")}</details></section>
+    ${W ? `<details class="card"><summary class="sumh"><b>上周汇总</b> <span class="muted small">${esc(W.from.slice(5))} ~ ${esc(W.to.slice(5))}</span></summary>
       <div class="kpis">${(W.kpis || []).map(k => `<div class="kpi"><b>${fmt(k.value)}</b><span>${esc(k.label)}</span></div>`).join("")}</div>
       <table style="margin-top:10px"><tr><th>平台</th><th>语言</th><th class="n">发了</th><th class="n">播放</th><th class="n">赞</th></tr>
       ${(W.rows || []).map(x => `<tr><td>${esc(PSHORT[x.platform] || x.platform)}</td><td>${esc(LNAME[x.lang] || x.lang)}</td><td class="n">${x.posted}</td><td class="n">${fmt(x.views)}</td><td class="n">${fmt(x.likes)}</td></tr>`).join("")}</table>
       ${(W.notes || []).map(n => `<p class="small muted">${esc(n)}</p>`).join("")}</details>` : ""}
-    <section class="card" style="margin-top:14px"><h3>${bad.length ? `⚠️ ${bad.length} 件事要看` : "✓ Mac 这边一切正常"}</h3>
-      ${bad.map(h => `<div class="drow"><span class="dp">${esc(h.what)}</span><span class="dd">${esc(h.detail || "")}</span><b class="dv"></b></div>`).join("")}
-      <details style="margin-top:6px"><summary class="small muted">全部检查（${H.length}）</summary>${H.map(h => `<div class="small" style="padding:3px 0">${h.ok ? "✓" : "⚠️"} ${esc(h.what)}：<span class="muted">${esc(h.detail || "")}</span></div>`).join("")}</details></section>
     <p class="muted small" style="margin:10px 2px">${esc(r.sources || "")}</p></div>`;
-  $$("[data-link]").forEach(b => b.onclick = () => linkSheet(...b.dataset.link.split("|")));
+  if (DL.length) dailyChart($("#dchart"), DL, r.updated);
+  $("#toTodo")?.addEventListener("click", e => { e.preventDefault(); $("#todo").scrollIntoView({behavior: "smooth", block: "start"}); });
+  $$("[data-link]").forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); linkSheet(...b.dataset.link.split("|")); });
 }
+let dResize = null;
+window.addEventListener("resize", () => { clearTimeout(dResize); dResize = setTimeout(() => { const c = $("#dchart"); if (c && rep?.overview) dailyChart(c, rep.overview.daily, rep.updated); }, 150); });
 function linkSheet(date, lang, p, t) {   // 补链接: a video marked 发好了 without a link (B站, English TikTok)
   const s = document.createElement("div"); s.className = "sheet";
   s.innerHTML = `<div class="card"><h3>${md(date)} ${LNAME[lang]} ${PSHORT[p]} 的链接</h3><p class="muted small">在 App 里打开这条，点「分享 → 复制链接」，贴在这里。几分钟后这里就有数。</p>
