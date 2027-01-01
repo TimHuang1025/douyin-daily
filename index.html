@@ -457,6 +457,11 @@ function slotAt(key, tz, hour) {   // the moment it is hour:00 on the key's date
   return new Date(guess.getTime() - (Date.UTC(+g.year, g.month - 1, +g.day, +g.hour, +g.minute) - guess.getTime()));
 }
 function autoApproveLine() {
+  if (lang === "zh" && cur) {   // user 2027-01-01: 简体 is approved by the Mac as soon as it is made (post.py auto_approve)
+    const L = RL("zh");
+    if ((L.history || []).some(h => h.action === "reopen" && h.who !== "mac" && h.version === L.version)) return `<p class="muted small" style="margin:4px 0 0">这一版你撤销过，Mac 不会再自动通过，要你点。</p>`;
+    return `<p class="muted small" style="margin:4px 0 0">不用点：简体做好 Mac 一分钟内自动通过，直接给帮手。</p>`;
+  }
   if (!SLOTS[lang] || !cur) return "";
   const s = slotAt(cur, ...SLOTS[lang]), a = new Date(s.getTime() - 30 * 6e4);
   if (Date.now() > s.getTime() + 6 * 3600e3) return "";
@@ -479,7 +484,7 @@ function drawReview() {
     <div class="row"><button class="btn big" id="fix">再说一次</button><button class="btn go big" id="ok">就用这一版</button></div>`;
   const hist = (L.history || []).filter(h => ["approve", "revise", "revised", "error", "reopen", "kept"].includes(h.action));
   $("#review").innerHTML = top + `<div id="fixform"></div>` + (hist.length ? `<details style="margin-top:10px"><summary class="sumh small">来回记录（${hist.length}）</summary><ul class="hist">${hist.map(h =>
-    `<li>${hm(h.t)} <b>${h.who === "mac" ? "Mac" : "你"}</b>：${{approve: h.auto === "timeout" ? "发布前 30 分钟还没通过，自动通过" : h.auto ? "跟着 English 通过" : "通过", revise: "要改" + (h.all ? "（四个语言）" : ""), revised: `改好了，第 ${h.version} 版`, error: "没改成", reopen: "撤销通过", kept: "这一版没动，照它改其他语言"}[h.action]}${h.note ? `「${esc(h.note)}」` : ""}</li>`).join("")}</ul></details>` : "");
+    `<li>${hm(h.t)} <b>${h.who === "mac" ? "Mac" : "你"}</b>：${{approve: h.auto === "timeout" ? "发布前 30 分钟还没通过，自动通过" : h.auto === "zh" ? "自动通过" : h.auto ? "跟着 English 通过" : "通过", revise: "要改" + (h.all ? "（四个语言）" : ""), revised: `改好了，第 ${h.version} 版`, error: "没改成", reopen: "撤销通过", kept: "这一版没动，照它改其他语言"}[h.action]}${h.note ? `「${esc(h.note)}」` : ""}</li>`).join("")}</ul></details>` : "");
   $("#ok") && ($("#ok").onclick = () => sendReview({action: "approve"}, "approved", "已通过。"));
   $("#undo") && ($("#undo").onclick = () => sendReview({action: "reopen"}, "pending", "撤销了。"));
   $("#fix") && ($("#fix").onclick = fixForm);
@@ -544,7 +549,7 @@ const when = t => { const d = new Date(t); return `${d.getMonth() + 1}月${d.get
 function autoLine(L) {
   const a = L.auto || {}, q = Object.entries(a).filter(([, v]) => ["queued", "posting"].includes(v.state)), m = Object.entries(a).filter(([, v]) => ["manual", "failed"].includes(v.state));
   const parts = [];
-  if (lang === "zh") return "抖音、B站、快手、小红书你来发，照下面的清单。";
+  if (lang === "zh") return "帮手那边已经看得到；抖音、B站、快手、小红书照下面的清单发。";
   if (lang === "en") parts.push("TikTok 你发");
   if (q.length) parts.push(`${q.map(([p]) => PLAT[p]).join("、")} 在 ${when(q[0][1].at)} 自动发`);
   if (m.length) parts.push(`${m.map(([p]) => PLAT[p]).join("、")} 还没接上，要你自己发`);
